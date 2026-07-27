@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart City — Traffic Intelligence VMS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Smart City Traffic Intelligence — edge AI video analytics for congestion, signals, accidents, ANPR and emergency response" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    :root {
+      --bg: #0a0e14;
+      --panel: #0f1419;
+      --panel2: #121820;
+      --border: #1c2430;
+      --accent: #00c8ff;
+      --accent-dim: rgba(0, 200, 255, 0.15);
+      --danger: #ff4757;
+      --warn: #ffa502;
+      --ok: #2ed573;
+      --text: #e6edf3;
+      --muted: #7a8b9a;
+      --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+    }
+
+    /* Top bar — DEEPX-like: product + system health */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 20px;
+      background: linear-gradient(180deg, #0d1218 0%, #0a0e14 100%);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent) 0%, #0066aa 100%);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      color: #001018;
+      letter-spacing: -0.5px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .brand .sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .health-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .chip strong { color: var(--text); font-weight: 600; }
+    .chip .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+    .chip.warn .dot { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+    @media (min-width: 1100px) {
+      .layout {
+        grid-template-columns: 1fr 320px;
+        grid-template-rows: auto 1fr;
+      }
+      .layout .main-col { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; gap: 14px; }
+      .layout .side-col { grid-column: 2; display: flex; flex-direction: column; gap: 14px; }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .panel-h {
+      padding: 10px 14px;
+      background: var(--panel2);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Analytics row — DXHub-style dashboard */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+      padding: 14px;
+      background: var(--bg);
+    }
+    .metric {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .metric label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .metric .val {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 4px;
+    }
+    .metric .val.small { font-size: 14px; color: var(--text); }
+
+    /* Multi-camera grid — VMS feel */
+    .cam-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 10px;
+      background: #080b0f;
+    }
+    @media (min-width: 900px) {
+      .cam-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .cam-tile {
+      position: relative;
+      aspect-ratio: 16/10;
+      background: #05070a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .cam-tile.live { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim); }
+    .cam-tile .cam-label {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      right: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 2;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .cam-tile .cam-label span:first-child {
+      background: rgba(0,0,0,0.75);
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+    .cam-tile .status-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    .cam-tile .status-led.off { background: #444; box-shadow: none; }
+    .cam-tile video, .cam-tile canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .cam-tile .placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 11px;
+      background: repeating-linear-gradient(
+        45deg,
+        #0a0c10,
+        #0a0c10 8px,
+        #0d1015 8px,
+        #0d1015 16px
+      );
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--panel2);
+    }
+    .btn {
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn.danger { border-color: var(--danger); color: var(--danger); }
+    .btn.success { border-color: var(--ok); color: var(--ok); }
+
+    .status-bar {
+      padding: 8px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .pill {
+      padding: 2px 8px;
+      background: var(--panel2);
+      border-radius: 4px;
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+    }
+
+    /* Side: alert rules + timeline */
+    .card-body { padding: 12px; }
+    .rule {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .rule:last-child { border-bottom: 0; }
+    .toggle {
+      width: 36px;
+      height: 20px;
+      background: var(--border);
+      border-radius: 10px;
+      position: relative;
+      cursor: pointer;
+    }
+    .toggle.on { background: var(--accent); }
+    .toggle::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: left 0.15s;
+    }
+    .toggle.on::after { left: 18px; }
+
+    .timeline {
+      max-height: 280px;
+      overflow-y: auto;
+      font-size: 11px;
+    }
+    .tl-item {
+      padding: 10px 0;
+      border-left: 2px solid var(--border);
+      margin-left: 8px;
+      padding-left: 12px;
+      position: relative;
+    }
+    .tl-item::before {
+      content: "";
+      position: absolute;
+      left: -5px;
+      top: 14px;
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+    .tl-item.critical::before { background: var(--danger); }
+    .tl-item .tl-time { color: var(--muted); font-size: 10px; }
+    .tl-item .tl-msg { margin-top: 4px; }
+
+    .alert-box {
+      border-left: 3px solid var(--danger);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: rgba(255, 71, 87, 0.06);
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+    }
+    .alert-box .meta { font-size: 10px; color: var(--muted); margin-top: 6px; }
+
+    .log {
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      color: var(--muted);
+      max-height: 160px;
+      overflow: auto;
+      background: #080b0f;
+      padding: 8px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .locator input {
+      width: 100%;
+      padding: 8px 10px;
+      margin-top: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 12px;
+    }
+    .locator .hint { font-size: 10px; color: var(--muted); margin-top: 6px; }
+    .locator-upload {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .locator-upload label.file-btn {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 8px 12px;
+      background: var(--panel2);
+      border: 1px dashed var(--accent);
+      border-radius: 8px;
+      color: var(--accent);
+      font-size: 12px;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+    }
+    .locator-upload input[type="file"] { display: none; }
+    .locator-preview-wrap {
+      margin-top: 10px;
+      position: relative;
+      display: inline-block;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #080b0f;
+      max-height: 180px;
+    }
+    .locator-preview-wrap img, .locator-preview-wrap canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 180px;
+      width: auto;
+      height: auto;
+      margin: 0 auto;
+    }
+    .locator-preview-wrap canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+    }
+    .locator-detections {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      max-height: 80px;
+      overflow-y: auto;
+      font-family: ui-monospace, monospace;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .lg { width: 8px; height: 8px; border-radius: 2px; }
+    .lg.person { background: #00c8ff; }
+    .lg.veh { background: #ffa502; }
+    .lg.bike { background: #2ed573; }
+
+    /* Map + GPS */
+    .map-panel { min-height: 280px; }
+    #map {
+      height: 320px;
+      width: 100%;
+      background: #080b0f;
+      z-index: 1;
+    }
+    .leaflet-container { font-family: var(--font); background: #0a0e14; }
+    .gps-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 14px;
+      background: var(--panel2);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      color: var(--accent);
+    }
+    .cam-tile.selectable { cursor: pointer; }
+    .cam-tile.selected { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .cam-tile .gps-pill {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      right: 6px;
+      font-size: 9px;
+      background: rgba(0,0,0,0.8);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--muted);
+      z-index: 2;
+      pointer-events: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cam-tile .btn-cfg {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 4;
+      padding: 4px 8px;
+      font-size: 10px;
+      border-radius: 4px;
+      border: 1px solid var(--accent);
+      background: rgba(0,0,0,0.85);
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .cam-tile .btn-cfg:hover { background: var(--accent-dim); }
+    .cam-tile .btn-remove {
+      position: absolute;
+      bottom: 28px;
+      right: 6px;
+      z-index: 4;
+      padding: 3px 8px;
+      font-size: 10px;
+      border-radius: 4px;
+      border: 1px solid var(--danger);
+      background: rgba(0,0,0,0.85);
+      color: var(--danger);
+      cursor: pointer;
+    }
+    .cam-tile .btn-remove:hover { background: rgba(255,71,87,0.2); }
+    .cam-label { padding-right: 72px; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 440px;
+      width: 100%;
+      max-height: 90vh;
+      overflow: auto;
+    }
+    .modal-box h3 {
+      margin: 0;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .modal-body { padding: 16px; }
+    .modal-body label { display: block; font-size: 11px; color: var(--muted); margin-top: 10px; }
+    .modal-body input, .modal-body select {
+      width: 100%;
+      margin-top: 4px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+    .modal-hint { font-size: 10px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+    .roi-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 760px;
+      margin: 8px auto 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #05070a;
+    }
+    .roi-wrap video, .roi-wrap canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 65vh;
+      object-fit: contain;
+      background: #000;
+    }
+    .roi-wrap canvas {
+      position: absolute;
+      inset: 0;
+      cursor: crosshair;
+    }
+
+    .btn:focus-visible, .toggle:focus-visible, .cam-tile.selectable:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .empty-state {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      padding: 16px 8px;
+      font-style: italic;
+    }
+    .ai-loading {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--accent);
+    }
+    .ai-loading.active { display: inline-flex; }
+    .ai-loading .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .ai-loading .spinner { animation: none; border-top-color: var(--accent); }
+      .toggle::after { transition: none; }
+      .cam-tile .status-led { box-shadow: none; }
+      .chip .dot { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">TC</div>
+      <div>
+        <h1>Smart City — Traffic Intelligence VMS</h1>
+        <div class="sub">Traffic control module · Edge AI · Congestion · Signals · Accidents · ANPR (prototype)</div>
+      </div>
+    </div>
+    <div class="health-chips">
+      <div class="chip"><span class="dot"></span><span>Edge <strong id="edgeStatus">Online</strong></span></div>
+      <div class="chip"><span>Channels <strong id="chLive">0</strong> / <strong id="chTotal">6</strong></span></div>
+      <button type="button" class="btn primary" id="btnAddTile" style="font-size:11px;">+ Add camera tile</button>
+      <div class="chip"><span>Latency <strong id="latency">—</strong> ms</span></div>
+      <div class="chip warn" id="npuChip" title="Prototype: simulates edge NPU load"><span class="dot"></span><span>AI <strong id="npuLoad">Idle</strong></span></div>
+      <button type="button" class="btn" id="switchCam">Switch camera</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="main-col">
+      <!-- Metrics — DXHub-style analytics strip -->
+      <div class="panel">
+        <div class="panel-h">Traffic intelligence · Control room</div>
+        <div class="metrics">
+          <div class="metric">
+            <label>Vehicles detected</label>
+            <div class="val" id="mEvents">0</div>
+          </div>
+          <div class="metric">
+            <label>Active incidents</label>
+            <div class="val" id="mAlerts">0</div>
+          </div>
+          <div class="metric">
+            <label>Detection FPS</label>
+            <div class="val small" id="perf">—</div>
+          </div>
+          <div class="metric">
+            <label>AI quality</label>
+            <div class="val small" id="modelPill" style="font-size:11px;">COCO-SSD</div>
+          </div>
+          <div class="metric">
+            <label>Live intersections</label>
+            <div class="val small" id="aiChCount" style="font-size:14px;color:var(--ok);">0 live</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-camera VMS grid -->
+      <div class="panel" style="margin-top:0;">
+        <div class="panel-h">
+          <span>Camera matrix</span>
+          <span style="font-weight:400;color:var(--muted);"><strong>+ Add camera tile</strong> (header) · Configure = IP/URL · Remove only on added tiles</span>
+        </div>
+        <div class="cam-grid" id="camGrid">
+          <div class="cam-tile live selectable selected" id="tileLive" data-ch="CH-01" data-lat="-26.3258" data-lng="31.1448" data-default-src="">
+            <button type="button" class="btn-cfg" data-cfg="CH-01" title="Set IP or URL">Configure</button>
+            <div class="cam-label"><span>CH-01 · Mbabane CBD</span><span class="status-led off" id="led01"></span></div>
+            <video class="stream-vid" id="video" data-ch="CH-01" autoplay playsinline muted></video>
+            <canvas class="ai-canvas" data-ch="CH-01"></canvas>
+            <div class="placeholder stream-fail" id="fail01" style="display:none;">No feed — Configure URL or allow camera</div>
+            <div class="gps-pill ip-pill" data-ip="CH-01">Camera / URL not set</div>
+          </div>
+          <div class="cam-tile selectable" id="tile02" data-ch="CH-02" data-lat="-26.4969" data-lng="31.3756" data-default-src="__brand_feed__">
+            <button type="button" class="btn-cfg" data-cfg="CH-02">Configure</button>
+            <div class="cam-label"><span>CH-02 · Manzini Mall</span><span class="status-led off" id="led02"></span></div>
+            <video class="stream-vid" data-ch="CH-02" autoplay muted loop playsinline></video>
+            <canvas class="ai-canvas" data-ch="CH-02"></canvas>
+            <div class="placeholder stream-fail" style="display:none;">Stream error</div>
+            <div class="gps-pill ip-pill" data-ip="CH-02">—</div>
+          </div>
+          <div class="cam-tile selectable" id="tile03" data-ch="CH-03" data-lat="-26.4083" data-lng="31.2386" data-default-src="__brand_feed__">
+            <button type="button" class="btn-cfg" data-cfg="CH-03">Configure</button>
+            <div class="cam-label"><span>CH-03 · MR3 Highway</span><span class="status-led off" id="led03"></span></div>
+            <video class="stream-vid" data-ch="CH-03" autoplay muted loop playsinline></video>
+            <canvas class="ai-canvas" data-ch="CH-03"></canvas>
+            <div class="placeholder stream-fail" style="display:none;">Stream error</div>
+            <div class="gps-pill ip-pill" data-ip="CH-03">—</div>
+          </div>
+          <div class="cam-tile selectable" id="tile04" data-ch="CH-04" data-lat="-26.8922" data-lng="31.3244" data-default-src="__brand_feed__">
+            <button type="button" class="btn-cfg" data-cfg="CH-04">Configure</button>
+            <div class="cam-label"><span>CH-04 · Nhlangano</span><span class="status-led off" id="led04"></span></div>
+            <video class="stream-vid" data-ch="CH-04" autoplay muted loop playsinline></video>
+            <canvas class="ai-canvas" data-ch="CH-04"></canvas>
+            <div class="placeholder stream-fail" style="display:none;">Stream error</div>
+            <div class="gps-pill ip-pill" data-ip="CH-04">—</div>
+          </div>
+          <div class="cam-tile selectable" id="tile05" data-ch="CH-05" data-lat="-25.9789" data-lng="31.5167" data-default-src="__brand_feed__">
+            <button type="button" class="btn-cfg" data-cfg="CH-05">Configure</button>
+            <div class="cam-label"><span>CH-05 · Lomahasha</span><span class="status-led off" id="led05"></span></div>
+            <video class="stream-vid" data-ch="CH-05" autoplay muted loop playsinline></video>
+            <canvas class="ai-canvas" data-ch="CH-05"></canvas>
+            <div class="placeholder stream-fail" style="display:none;">Stream error</div>
+            <div class="gps-pill ip-pill" data-ip="CH-05">—</div>
+          </div>
+          <div class="cam-tile selectable" id="tile06" data-ch="CH-06" data-lat="-26.3044" data-lng="31.0931" data-default-src="__brand_feed__">
+            <button type="button" class="btn-cfg" data-cfg="CH-06">Configure</button>
+            <div class="cam-label"><span>CH-06 · Ezulwini</span><span class="status-led off" id="led06"></span></div>
+            <video class="stream-vid" data-ch="CH-06" autoplay muted loop playsinline></video>
+            <canvas class="ai-canvas" data-ch="CH-06"></canvas>
+            <div class="placeholder stream-fail" style="display:none;">Stream error</div>
+            <div class="gps-pill ip-pill" data-ip="CH-06">—</div>
+          </div>
+        </div>
+        <div class="map-panel">
+          <div class="panel-h" style="border-top:1px solid var(--border);">
+            <span>National map · dispatch GPS</span>
+            <span style="font-weight:400;color:var(--muted);">OpenStreetMap · click tile or marker</span>
+          </div>
+          <div id="map"></div>
+          <div class="gps-bar">
+            <span><strong>Selected:</strong> <span id="selChannel">CH-01</span></span>
+            <span>|</span>
+            <span id="selGps">S 26.3258° E 31.1448°</span>
+            <span>|</span>
+            <span><strong>Incident GPS:</strong> <span id="incidentGps">—</span></span>
+            <span>|</span>
+            <button type="button" class="btn" id="centerMap" style="padding:4px 10px;font-size:11px;">Fit all cameras</button>
+            <button type="button" class="btn" id="editAtmRoi" style="padding:4px 10px;font-size:11px;">Edit ATM ROI (selected)</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn primary" id="startAI">AI inference ON</button>
+          <button type="button" class="btn" id="stopAI">AI inference OFF</button>
+          <span class="ai-loading" id="aiLoading" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="aiLoadingText">Loading model…</span></span>
+          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:0 4px;">
+            <label for="aiQuality" style="margin:0;">Model</label>
+            <select id="aiQuality" class="btn" style="padding:6px 10px;cursor:pointer;max-width:320px;">
+              <option value="mp-lite2" selected>Recommended — MediaPipe EfficientDet-Lite2</option>
+              <option value="mp-lite0">MediaPipe EfficientDet-Lite0 (faster)</option>
+              <option value="coco-acc">Legacy — COCO-SSD + MobileNet v2</option>
+              <option value="coco-fast">Legacy — COCO-SSD Lite</option>
+            </select>
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);">
+            <label for="minConf" style="margin:0;">Min confidence</label>
+            <input type="range" id="minConf" min="0.35" max="0.85" step="0.05" value="0.5" style="width:100px;vertical-align:middle;" />
+            <span id="minConfVal" style="font-family:monospace;color:var(--accent);min-width:36px;">0.50</span>
+          </span>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
+            <input type="checkbox" id="seqInfer" /> Sequential (1 feed/frame → smoother when many cameras)
+          </label>
+          <button type="button" class="btn" id="simulateAlert">Simulate: ATM tamper</button>
+          <button type="button" class="btn" id="simFire">Simulate: Fire / smoke</button>
+          <button type="button" class="btn" id="simCrowd">Simulate: Crowd / incident</button>
+          <button type="button" class="btn danger" id="dispatchPolice">Dispatch Police</button>
+          <button type="button" class="btn" id="dispatchFire">Fire rescue</button>
+          <button type="button" class="btn success" id="dispatchMed">Emergency medical</button>
+        </div>
+        <div class="status-bar">
+          <span id="statusText">Initializing camera…</span>
+          <span class="pill" id="incidentId">Incident: —</span>
+          <span class="pill">Classes: person, vehicle, bicycle, motorcycle, bus, truck</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="panel">
+        <div class="panel-h">Traffic monitoring rules</div>
+        <div class="card-body">
+          <p style="margin:0 0 8px;font-size:11px;color:var(--muted);">Like DXHub: only enabled event types raise queue + dispatch.</p>
+          <div class="rule" data-rule="congestion"><span>1. Traffic congestion monitoring</span><div class="toggle on" data-key="congestion"></div></div>
+          <div class="rule" data-rule="signal"><span>2. Traffic-light abnormality detection</span><div class="toggle on" data-key="signal"></div></div>
+          <div class="rule" data-rule="accident"><span>3. Vehicle-accident alerts (Police · Ambulance · Fire)</span><div class="toggle on" data-key="accident"></div></div>
+          <div class="rule" data-rule="anpr"><span>4. ANPR — number-plate recognition</span><div class="toggle on" data-key="anpr"></div></div>
+          <div class="rule" data-rule="analytics"><span>5. Traffic analysis (volume · speed · peak hours)</span><div class="toggle on" data-key="analytics"></div></div>
+          <div class="rule" data-rule="dispatch"><span>6. Shorten emergency response (auto-dispatch)</span><div class="toggle on" data-key="dispatch"></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">Traffic analysis · Congestion intelligence</div>
+        <div class="card-body">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:10px;color:var(--muted);margin-bottom:8px;">
+            <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:12px;height:4px;background:#2ed573;display:inline-block;border-radius:2px;"></i>Free flow</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:12px;height:4px;background:#ffd93d;display:inline-block;border-radius:2px;"></i>Moderate</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:12px;height:4px;background:#ffa502;display:inline-block;border-radius:2px;"></i>Heavy</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:12px;height:4px;background:#ff4757;display:inline-block;border-radius:2px;"></i>Severe</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+            <div style="background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">Segments</div>
+              <div style="font-size:16px;font-weight:600;color:var(--accent);" id="tiSegments">0</div>
+            </div>
+            <div style="background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">Hotspots</div>
+              <div style="font-size:16px;font-weight:600;color:var(--danger);" id="tiHotspots">0</div>
+            </div>
+            <div style="background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">Avg speed</div>
+              <div style="font-size:16px;font-weight:600;color:var(--text);"><span id="tiAvgSpeed">0</span><span style="font-size:10px;color:var(--muted);"> km/h</span></div>
+            </div>
+          </div>
+          <div id="congestionList" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;"></div>
+          <div style="margin-top:10px;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;">
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Congestion prediction · next 15 min</div>
+            <div id="congestionPredict" style="font-size:11px;color:var(--text);line-height:1.5;">Collecting baseline traffic samples…</div>
+          </div>
+          <div style="margin-top:8px;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;">
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Alternative route recommendation</div>
+            <div id="congestionReroute" style="font-size:11px;color:var(--text);line-height:1.5;">All monitored corridors operating at nominal capacity.</div>
+          </div>
+        </div>
+      </div>
+
+
+
+      <div class="panel">
+        <div class="panel-h">ANPR / vehicle-of-interest lookup</div>
+        <div class="card-body locator">
+          <label style="font-size:11px;color:var(--muted);">Search target (prototype)</label>
+          <input type="text" id="locatorInput" placeholder="Plate e.g. SD 123 GP or description" />
+          <div class="locator-upload">
+            <label style="font-size:11px;color:var(--muted);">Reference image (upload)</label>
+            <label class="file-btn" for="locatorFile">Choose photo… (JPG, PNG, WebP)</label>
+            <input type="file" id="locatorFile" accept="image/*" />
+            <div class="locator-preview-wrap" id="locatorPreviewWrap" style="display:none;">
+              <img id="locatorImg" alt="Locator reference" crossorigin="anonymous" />
+              <canvas id="locatorCanvas"></canvas>
+            </div>
+            <div class="locator-detections" id="locatorDetections"></div>
+            <button type="button" class="btn" style="margin-top:8px;width:100%;" id="locatorClearImg">Clear image</button>
+          </div>
+          <button type="button" class="btn primary" style="margin-top:8px;width:100%;" id="locatorRun">Run locator</button>
+          <div class="hint">Upload a plate crop, vehicle photo, or scene — Run ANPR queues the lookup and runs on-device detection if the AI model is loaded (turn AI ON once to load).</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">
+          <span>Vehicle counting · Live tally</span>
+          <button type="button" id="btnResetCount" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;">Reset session</button>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:1fr;gap:6px;font-size:12px;" id="objCountGrid">
+            <div data-oc="car" style="background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;">
+              <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;">Car</div>
+              <div><b class="oc-now" style="font-size:20px;">0</b> <span style="color:var(--muted);">now</span></div>
+              <div style="color:var(--muted);font-size:10px;">Session: <b class="oc-sum" style="color:var(--text);">0</b></div>
+            </div>
+          </div>
+          <div style="margin-top:8px;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;display:flex;justify-content:space-between;font-size:12px;">
+            <span style="color:var(--muted);">Cars now</span>
+            <span><b id="ocVehNow">0</b> · session <b id="ocVehSum">0</b></span>
+          </div>
+          <div class="hint" style="margin-top:6px;">Only cars are counted. Trucks, buses, motorcycles and other objects are ignored. "Now" = cars visible in the latest frame. "Session" increments as new cars enter frame and drives the "Vehicles detected" KPI.</div>
+
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">Live incidents & dispatch</div>
+        <div class="card-body" id="alerts" aria-live="polite" aria-relevant="additions">
+          <p class="empty-state" id="alertsEmpty">No active alerts — enable AI or use simulate buttons.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">Activity timeline</div>
+        <div class="card-body timeline" id="timeline" aria-live="polite">
+          <p class="empty-state" id="timelineEmpty">Events will appear here as the system runs.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">System log</div>
+        <div class="card-body"><div class="log" id="log"></div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">Detection legend</div>
+        <div class="card-body">
+          <div class="legend">
+            <span><i class="lg person"></i> Person</span>
+            <span><i class="lg veh"></i> Vehicle</span>
+            <span><i class="lg bike"></i> Bike / motorcycle</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="camModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <h3 id="modalTitle">Camera source</h3>
+        <div class="modal-body">
+        <input type="hidden" id="modalCh" value="" />
+        <label>Tile label (full text)</label>
+        <input type="text" id="modalCamName" placeholder="e.g. CH-02 · MANZINI MALL" />
+        <div id="modalBlockGps" style="display:none;">
+          <div class="modal-row">
+            <div><label>Latitude</label><input type="text" id="modalLat" placeholder="-26.32" /></div>
+            <div><label>Longitude</label><input type="text" id="modalLng" placeholder="31.14" /></div>
+          </div>
+          <p class="modal-hint">Map marker + dispatch GPS for this channel.</p>
+        </div>
+        <label>Source type</label>
+        <select id="modalMode">
+          <option value="url">IP / HTTP / HLS URL</option>
+          <option value="camera">Device camera (this device only)</option>
+        </select>
+        <div id="blockUrl">
+          <label>Full stream URL (optional — overrides IP below)</label>
+          <input type="text" id="modalFullUrl" placeholder="http://192.168.1.50:8080/video.mjpg or .../index.m3u8" />
+          <div class="modal-row">
+            <div>
+              <label>IP address</label>
+              <input type="text" id="modalIp" placeholder="192.168.1.100" />
+            </div>
+            <div>
+              <label>Port</label>
+              <input type="text" id="modalPort" placeholder="8080" />
+            </div>
+          </div>
+          <label>Path (after host:port)</label>
+          <input type="text" id="modalPath" placeholder="/video.mjpg or /stream.m3u8" />
+        </div>
+        <div class="modal-hint">
+          Browsers cannot play RTSP directly. Use <strong>MJPEG</strong> (http://IP:port/…), <strong>HLS</strong> (.m3u8), or <strong>MP4</strong> over HTTP.
+          Mixed content: page on HTTPS may block HTTP camera — use same LAN page or proxy.
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn primary" id="modalApply">Apply &amp; connect</button>
+          <button type="button" class="btn" id="modalClear">Clear saved</button>
+          <button type="button" class="btn danger" id="modalDeleteTile" style="display:none;">Remove tile</button>
+          <button type="button" class="btn" id="modalClose">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="addTileModal" role="dialog" aria-modal="true" aria-labelledby="addTileTitle">
+    <div class="modal-box">
+      <h3 id="addTileTitle">Add camera tile</h3>
+      <div class="modal-body">
+        <label>Site / label</label>
+        <input type="text" id="addLabel" placeholder="e.g. Site 7 — Police post" />
+        <div class="modal-row">
+          <div><label>Latitude</label><input type="text" id="addLat" value="-26.52" /></div>
+          <div><label>Longitude</label><input type="text" id="addLng" value="31.35" /></div>
+        </div>
+        <label>Optional: stream URL now (or Configure after)</label>
+        <input type="text" id="addUrl" placeholder="http://IP:port/video.mjpg or leave empty for branded feed" />
+        <p class="modal-hint">New tiles get the next channel ID (CH-07, CH-08, …). Empty URL uses the Smart City branded animated feed.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn primary" id="addTileConfirm">Add tile</button>
+          <button type="button" class="btn" id="addTileCancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="roiModal" role="dialog" aria-modal="true" aria-labelledby="roiTitle">
+    <div class="modal-box" style="max-width:900px;">
+      <h3 id="roiTitle">ATM ROI editor</h3>
+      <div class="modal-body">
+        <p class="modal-hint">Draw/drag a rectangle where the ATM or kiosk exists for this camera. This zone is used by live ATM tampering alerts.</p>
+        <div class="roi-wrap">
+          <video id="roiVideo" autoplay muted playsinline></video>
+          <canvas id="roiCanvas"></canvas>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn primary" id="roiSave">Save ROI</button>
+          <button type="button" class="btn" id="roiReset">Reset default</button>
+          <button type="button" class="btn" id="roiClose">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js"></script>
+  <script src="https://unpkg.com/@vdoninja/sdk/vdoninja-sdk.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.18.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.2"></script>
+  <script>
+(function () {
+  var STORAGE_KEY = 'techlaw_cameras_v2';
+  var STORAGE_EXTRA = 'techlaw_extra_tiles_v1';
+  var STORAGE_ROI = 'techlaw_atm_rois_v1';
+  var STORAGE_NAMES = 'techlaw_camera_names_v1';
+  var BRAND_ASSET = 'national survaillence.png';
+  var BRAND_FEED = '__brand_feed__';
+  var video = document.getElementById('video');
+  var camGrid = document.getElementById('camGrid');
+  var statusText = document.getElementById('statusText');
+  var alertsEl = document.getElementById('alerts');
+  var logEl = document.getElementById('log');
+  var perfEl = document.getElementById('perf');
+  var timelineEl = document.getElementById('timeline');
+  var mEvents = document.getElementById('mEvents');
+  var mAlerts = document.getElementById('mAlerts');
+  var selChannelEl = document.getElementById('selChannel');
+  var selGpsEl = document.getElementById('selGps');
+  var incidentGpsEl = document.getElementById('incidentGps');
+  var aiChCountEl = document.getElementById('aiChCount');
+
+  var stream01 = null;
+  var model = null;
+  var mpDetector = null;
+  // MediaPipe Tasks Vision (browser): module is at package root, WASM files are under /wasm/
+  var MP_VER = '0.10.14';
+  var MP_PKG_JSDELIVR = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + MP_VER;
+  var MP_PKG_UNPKG = 'https://unpkg.com/@mediapipe/tasks-vision@' + MP_VER;
+  var MP_WASM_DIR = '/wasm';
+  var MP_BUNDLE = '/vision_bundle.mjs';
+  var MP_LITE2 = 'https://storage.googleapis.com/mediapipe-tasks/object_detector/efficientdet_lite2_uint8.tflite';
+  var MP_LITE0 = 'https://storage.googleapis.com/mediapipe-tasks/object_detector/efficientdet_lite0_uint8.tflite';
+  var running = false;
+  var lastTime = performance.now();
+  var frameCount = 0;
+  var useRearCamera = true;
+  var eventCount = 0;
+  var alertCount = 0;
+  var liveChannelCount = 0;
+  var map = null;
+  var markersLayer = null;
+  var lastIncidentLatLng = null;
+  var hlsByCh = {};
+  var vdoByCh = {};
+  var brandFeedByCh = {};
+  var brandImage = null;
+  var brandImageLoad = null;
+  var latencyEma = 45;
+  var modelBase = 'mobilenet_v2';
+  var minConfidence = 0.5;
+  var seqInferIndex = 0;
+  var useSequentialInfer = false;
+  var roiEditor = { open: false, ch: null, rect: null, drag: false, sx: 0, sy: 0, videoLoop: 0 };
+
+  var rules = { atm: true, weapon: true, violence: true, fire: true, accident: true, vehicle: true, person: true, dispatch: false };
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function setAiLoading(on, text) {
+    var el = document.getElementById('aiLoading');
+    if (!el) return;
+    el.classList.toggle('active', !!on);
+    if (text) document.getElementById('aiLoadingText').textContent = text;
+    document.getElementById('startAI').disabled = !!on;
+    document.getElementById('aiQuality').disabled = !!on;
+  }
+
+  function openModal(id) {
+    var m = document.getElementById(id);
+    if (!m) return;
+    m.classList.add('open');
+    m.setAttribute('aria-hidden', 'false');
+    var first = m.querySelector('input, select, button');
+    if (first) setTimeout(function () { first.focus(); }, 50);
+  }
+  function closeModal(id) {
+    var m = document.getElementById(id);
+    if (!m) return;
+    m.classList.remove('open');
+    m.setAttribute('aria-hidden', 'true');
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    ['camModal', 'addTileModal', 'roiModal'].forEach(function (id) {
+      var m = document.getElementById(id);
+      if (m && m.classList.contains('open')) {
+        if (id === 'roiModal') closeRoiModal();
+        else closeModal(id);
+      }
+    });
+  });
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { return {}; }
+  }
+  function saveStore(obj) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+  }
+  function loadNameStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_NAMES) || '{}'); } catch (e) { return {}; }
+  }
+  function saveNameStore(obj) {
+    localStorage.setItem(STORAGE_NAMES, JSON.stringify(obj));
+  }
+  function getCameraName(ch) {
+    var names = loadNameStore();
+    if (names[ch]) return names[ch];
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    if (!tile) return ch;
+    var span = tile.querySelector('.cam-label span:first-child');
+    if (!span) return ch;
+    return (span.textContent || '').trim() || ch;
+  }
+  function setCameraName(ch, name) {
+    var clean = (name || '').trim();
+    if (!clean) return;
+    var names = loadNameStore();
+    names[ch] = clean;
+    saveNameStore(names);
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    if (tile) {
+      var span = tile.querySelector('.cam-label span:first-child');
+      if (span) span.textContent = clean;
+    }
+  }
+  function applySavedCameraNames() {
+    var names = loadNameStore();
+    Object.keys(names).forEach(function (ch) {
+      var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+      if (!tile) return;
+      var span = tile.querySelector('.cam-label span:first-child');
+      if (span) span.textContent = names[ch];
+    });
+  }
+  function loadRoiStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_ROI) || '{}'); } catch (e) { return {}; }
+  }
+  function saveRoiStore(obj) {
+    localStorage.setItem(STORAGE_ROI, JSON.stringify(obj));
+  }
+  function defaultAtmRoi() { return [0.35, 0.45, 0.30, 0.45]; }
+  function getAtmRoi(ch) {
+    var m = loadRoiStore();
+    var r = m[ch];
+    if (!r || r.length !== 4) return defaultAtmRoi();
+    return r;
+  }
+  function setAtmRoi(ch, roi) {
+    var m = loadRoiStore();
+    m[ch] = roi;
+    saveRoiStore(m);
+  }
+  function resetAtmRoi(ch) {
+    var m = loadRoiStore();
+    delete m[ch];
+    saveRoiStore(m);
+  }
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function normRectFromPixels(x0, y0, x1, y1, w, h) {
+    var left = Math.min(x0, x1), top = Math.min(y0, y1);
+    var rw = Math.abs(x1 - x0), rh = Math.abs(y1 - y0);
+    return [clamp01(left / w), clamp01(top / h), clamp01(rw / w), clamp01(rh / h)];
+  }
+  function drawRoiEditorCanvas() {
+    var c = document.getElementById('roiCanvas');
+    var ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    if (!roiEditor.rect) return;
+    var r = roiEditor.rect;
+    ctx.save();
+    ctx.strokeStyle = '#ff4d4f';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 4]);
+    ctx.strokeRect(r[0] * c.width, r[1] * c.height, r[2] * c.width, r[3] * c.height);
+    ctx.fillStyle = 'rgba(255,77,79,0.18)';
+    ctx.fillRect(r[0] * c.width, r[1] * c.height, r[2] * c.width, r[3] * c.height);
+    ctx.fillStyle = '#ffb2b2';
+    ctx.font = '12px system-ui';
+    ctx.fillText('ATM ROI', r[0] * c.width + 6, Math.max(14, r[1] * c.height - 6));
+    ctx.restore();
+  }
+  function roiLoop() {
+    if (!roiEditor.open) return;
+    var srcTile = document.querySelector('.cam-tile[data-ch="' + roiEditor.ch + '"]');
+    var srcVideo = srcTile ? srcTile.querySelector('video') : null;
+    var rv = document.getElementById('roiVideo');
+    var rc = document.getElementById('roiCanvas');
+    if (srcVideo && srcVideo.readyState >= 2) {
+      if (rv.srcObject !== srcVideo.srcObject) {
+        rv.srcObject = srcVideo.srcObject || null;
+        if (!rv.srcObject && srcVideo.currentSrc) rv.src = srcVideo.currentSrc;
+        rv.play().catch(function () {});
+      }
+      if (rc.width !== rv.clientWidth || rc.height !== rv.clientHeight) {
+        rc.width = Math.max(1, rv.clientWidth);
+        rc.height = Math.max(1, rv.clientHeight);
+      }
+      drawRoiEditorCanvas();
+    }
+    roiEditor.videoLoop = requestAnimationFrame(roiLoop);
+  }
+  function openRoiModal(ch) {
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    if (!tile) return;
+    var v = tile.querySelector('video');
+    if (!v || v.readyState < 2) {
+      alert('Selected camera is not live. Connect the feed first, then edit ROI.');
+      return;
+    }
+    roiEditor.open = true;
+    roiEditor.ch = ch;
+    roiEditor.rect = (getAtmRoi(ch) || defaultAtmRoi()).slice();
+    document.getElementById('roiTitle').textContent = 'ATM ROI editor · ' + ch;
+    openModal('roiModal');
+    roiLoop();
+  }
+  function closeRoiModal() {
+    roiEditor.open = false;
+    cancelAnimationFrame(roiEditor.videoLoop);
+    roiEditor.videoLoop = 0;
+    closeModal('roiModal');
+  }
+
+  function fmtGps(lat, lng) {
+    var ns = lat >= 0 ? 'N' : 'S';
+    var ew = lng >= 0 ? 'E' : 'W';
+    return ns + ' ' + Math.abs(lat).toFixed(4) + '° ' + ew + ' ' + Math.abs(lng).toFixed(4) + '°';
+  }
+
+  function setSelectedTile(el) {
+    if (!el || !el.dataset.ch) return;
+    document.querySelectorAll('.cam-tile.selected').forEach(function (n) {
+      n.classList.remove('selected');
+      n.setAttribute('aria-pressed', 'false');
+    });
+    el.classList.add('selected');
+    el.setAttribute('aria-pressed', 'true');
+    var lat = parseFloat(el.dataset.lat);
+    var lng = parseFloat(el.dataset.lng);
+    selChannelEl.textContent = el.dataset.ch;
+    selGpsEl.textContent = fmtGps(lat, lng);
+    if (map) map.flyTo([lat, lng], Math.max(map.getZoom(), 11), { duration: 0.6 });
+  }
+
+  function selectedChannelId() {
+    var t = document.querySelector('.cam-tile.selected');
+    return t ? t.dataset.ch : 'CH-01';
+  }
+
+  function setIncidentGps(lat, lng, label) {
+    lastIncidentLatLng = [lat, lng];
+    incidentGpsEl.textContent = fmtGps(lat, lng) + (label ? ' · ' + label : '');
+    if (map) {
+      if (window._incidentMarker) map.removeLayer(window._incidentMarker);
+      window._incidentMarker = L.circleMarker([lat, lng], { radius: 12, color: '#ff4757', fillColor: '#ff4757', fillOpacity: 0.35 }).addTo(map);
+      map.flyTo([lat, lng], 12, { duration: 0.8 });
+    }
+  }
+
+  function loadExtraList() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_EXTRA) || '[]'); } catch (e) { return []; }
+  }
+  function saveExtraList(arr) {
+    localStorage.setItem(STORAGE_EXTRA, JSON.stringify(arr));
+  }
+
+  function nextChannelId() {
+    var max = 6;
+    document.querySelectorAll('.cam-tile[data-ch]').forEach(function (t) {
+      var m = (t.dataset.ch || '').match(/^CH-(\d+)$/i);
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    });
+    return 'CH-' + String(max + 1).padStart(2, '0');
+  }
+
+  function updateChTotal() {
+    var n = document.querySelectorAll('.cam-tile[data-ch]').length;
+    document.getElementById('chTotal').textContent = String(n);
+  }
+
+  function refreshMapMarkers() {
+    if (!map || !markersLayer) return;
+    markersLayer.clearLayers();
+    var bounds = [];
+    document.querySelectorAll('.cam-tile[data-lat]').forEach(function (tile) {
+      var lat = parseFloat(tile.dataset.lat);
+      var lng = parseFloat(tile.dataset.lng);
+      if (isNaN(lat) || isNaN(lng)) return;
+      var ch = tile.dataset.ch;
+      var name = tile.querySelector('.cam-label span:first-child');
+      var title = name ? name.textContent : ch;
+      bounds.push([lat, lng]);
+      var m = L.marker([lat, lng]).bindPopup('<b>' + escapeHtml(ch) + '</b><br>' + escapeHtml(title));
+      m.on('click', function () { setSelectedTile(tile); });
+      markersLayer.addLayer(m);
+    });
+    if (bounds.length) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 9 });
+  }
+
+  function initMap() {
+    map = L.map('map', { zoomControl: true }).setView([-26.52, 31.35], 8);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OSM', maxZoom: 19 }).addTo(map);
+    markersLayer = L.layerGroup().addTo(map);
+    refreshMapMarkers();
+    initCongestionLayer();
+    setTimeout(function () { map.invalidateSize(); }, 400);
+  }
+
+  // ============= Congestion Intelligence Mapping =============
+  var congestionLayer = null;
+  var roadSegments = [
+    { id: 'MR3-MB-MZ', name: 'MR3 Mbabane → Manzini', from: [-26.3054, 31.1367], to: [-26.4989, 31.3667], capacity: 1400, baseSpeed: 100 },
+    { id: 'MR3-MZ-BG', name: 'MR3 Manzini → Big Bend', from: [-26.4989, 31.3667], to: [-26.8189, 31.9333], capacity: 1100, baseSpeed: 90 },
+    { id: 'MR1-MB-PG', name: 'MR1 Mbabane → Piggs Peak', from: [-26.3054, 31.1367], to: [-25.9639, 31.2472], capacity: 900, baseSpeed: 70 },
+    { id: 'MR8-MZ-LM', name: 'MR8 Manzini → Lomahasha', from: [-26.4989, 31.3667], to: [-25.9789, 31.5167], capacity: 950, baseSpeed: 80 },
+    { id: 'MR9-EZ-MB', name: 'MR9 Ezulwini → Mbabane', from: [-26.3044, 31.0931], to: [-26.3054, 31.1367], capacity: 1200, baseSpeed: 60 },
+    { id: 'MB-CBD', name: 'Mbabane CBD ring', from: [-26.3054, 31.1367], to: [-26.3258, 31.1448], capacity: 800, baseSpeed: 40 },
+    { id: 'MZ-CBD', name: 'Manzini CBD arterial', from: [-26.4989, 31.3667], to: [-26.5100, 31.3800], capacity: 850, baseSpeed: 40 },
+  ];
+  var segmentState = {};
+  var segmentHistory = {};
+
+  function levelFor(ratio, speedRatio) {
+    // ratio = volume/capacity, speedRatio = avgSpeed / baseSpeed
+    var score = ratio * 0.6 + (1 - speedRatio) * 0.4;
+    if (score < 0.35) return { key: 'free', color: '#2ed573', label: 'FREE FLOW' };
+    if (score < 0.6)  return { key: 'mod',  color: '#ffd93d', label: 'MODERATE' };
+    if (score < 0.8)  return { key: 'heavy',color: '#ffa502', label: 'HEAVY' };
+    return { key: 'severe', color: '#ff4757', label: 'SEVERE CONGESTION' };
+  }
+
+  function initCongestionLayer() {
+    if (!map) return;
+    congestionLayer = L.layerGroup().addTo(map);
+    roadSegments.forEach(function (seg) {
+      var line = L.polyline([seg.from, seg.to], { color: '#2ed573', weight: 6, opacity: 0.85 }).addTo(congestionLayer);
+      line.bindPopup('<b>' + seg.name + '</b><br><span id="pop_' + seg.id + '">Sampling…</span>');
+      segmentState[seg.id] = { line: line, seg: seg };
+      segmentHistory[seg.id] = [];
+    });
+    // Legend control
+    var legend = L.control({ position: 'bottomright' });
+    legend.onAdd = function () {
+      var div = L.DomUtil.create('div');
+      div.style.cssText = 'background:rgba(15,20,25,0.92);border:1px solid #1c2430;padding:8px 10px;border-radius:6px;font:11px/1.4 Segoe UI,sans-serif;color:#e6edf3;';
+      div.innerHTML = '<div style="font-weight:600;margin-bottom:4px;color:#00c8ff;">Traffic level</div>' +
+        '<div><i style="width:18px;height:4px;background:#2ed573;display:inline-block;vertical-align:middle;"></i> Free flow</div>' +
+        '<div><i style="width:18px;height:4px;background:#ffd93d;display:inline-block;vertical-align:middle;"></i> Moderate</div>' +
+        '<div><i style="width:18px;height:4px;background:#ffa502;display:inline-block;vertical-align:middle;"></i> Heavy</div>' +
+        '<div><i style="width:18px;height:4px;background:#ff4757;display:inline-block;vertical-align:middle;"></i> Severe</div>';
+      return div;
+    };
+    legend.addTo(map);
+    // Initial sample + interval
+    sampleCongestion();
+    setInterval(sampleCongestion, 4000);
+  }
+
+  function hourOfDay() { return new Date().getHours() + new Date().getMinutes() / 60; }
+  function peakFactor() {
+    var h = hourOfDay();
+    // morning + evening peaks
+    var m = Math.exp(-Math.pow(h - 7.5, 2) / 2);
+    var e = Math.exp(-Math.pow(h - 17.5, 2) / 2.5);
+    return 0.55 + 0.9 * Math.max(m, e); // 0.55..~1.45
+  }
+
+  function sampleCongestion() {
+    if (!congestionLayer) return;
+    var pf = peakFactor();
+    var totalSpeed = 0, hotspots = 0;
+    var worst = null;
+    var congestionListHtml = '';
+    roadSegments.forEach(function (seg) {
+      var st = segmentState[seg.id]; if (!st) return;
+      // simulated volume & speed
+      var noise = 0.8 + Math.random() * 0.5;
+      var volume = Math.round(seg.capacity * pf * noise * (0.55 + Math.random() * 0.35));
+      var ratio = Math.min(1.4, volume / seg.capacity);
+      var speedRatio = Math.max(0.15, 1.15 - ratio * (0.75 + Math.random() * 0.25));
+      var speed = Math.round(seg.baseSpeed * speedRatio);
+      var lv = levelFor(ratio, speedRatio);
+      st.line.setStyle({ color: lv.color, weight: lv.key === 'severe' ? 8 : 6 });
+      st.lastVolume = volume; st.lastSpeed = speed; st.lastLevel = lv;
+      totalSpeed += speed;
+      if (lv.key === 'severe' || lv.key === 'heavy') hotspots++;
+      if (!worst || ratio > worst.ratio) worst = { seg: seg, ratio: ratio, lv: lv, speed: speed, volume: volume };
+      // history for trend
+      var h = segmentHistory[seg.id]; h.push(ratio); if (h.length > 10) h.shift();
+      var popEl = document.getElementById('pop_' + seg.id);
+      if (popEl) popEl.innerHTML = 'Vehicles: <b>' + volume + '/hr</b><br>Avg speed: <b>' + speed + ' km/h</b><br>Level: <b style="color:' + lv.color + ';">' + lv.label + '</b>';
+      congestionListHtml += '<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--panel2);border-left:3px solid ' + lv.color + ';border-radius:4px;">' +
+        '<div style="flex:1;min-width:0;">' +
+          '<div style="font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + seg.name + '</div>' +
+          '<div style="font-size:9px;color:var(--muted);font-family:ui-monospace,monospace;">' + volume + ' veh/h · ' + speed + ' km/h</div>' +
+        '</div>' +
+        '<div style="font-size:9px;font-weight:600;color:' + lv.color + ';white-space:nowrap;">' + lv.label + '</div>' +
+      '</div>';
+    });
+    var listEl = document.getElementById('congestionList'); if (listEl) listEl.innerHTML = congestionListHtml;
+    var segEl = document.getElementById('tiSegments'); if (segEl) segEl.textContent = roadSegments.length;
+    var hotEl = document.getElementById('tiHotspots'); if (hotEl) hotEl.textContent = hotspots;
+    var avgEl = document.getElementById('tiAvgSpeed'); if (avgEl) avgEl.textContent = Math.round(totalSpeed / roadSegments.length);
+
+    // Prediction — extrapolate trend of worst segment
+    var predEl = document.getElementById('congestionPredict');
+    if (predEl && worst) {
+      var hist = segmentHistory[worst.seg.id];
+      var trend = hist.length >= 3 ? (hist[hist.length - 1] - hist[0]) / hist.length : 0;
+      var forecast = Math.min(1.5, worst.ratio + trend * 4);
+      var forecastLv = levelFor(forecast, Math.max(0.15, 1.1 - forecast * 0.9));
+      predEl.innerHTML = '<b>' + worst.seg.name + '</b> — projected <span style="color:' + forecastLv.color + ';font-weight:600;">' + forecastLv.label + '</span> ' +
+        '(load ' + Math.round(forecast * 100) + '% of capacity)';
+    }
+
+    // Reroute recommendation
+    var rerEl = document.getElementById('congestionReroute');
+    if (rerEl) {
+      if (worst && (worst.lv.key === 'severe' || worst.lv.key === 'heavy')) {
+        var alt = roadSegments.filter(function (s) { return s.id !== worst.seg.id && segmentState[s.id].lastLevel.key === 'free'; })[0]
+               || roadSegments.filter(function (s) { return s.id !== worst.seg.id && segmentState[s.id].lastLevel.key === 'mod'; })[0];
+        rerEl.innerHTML = 'Divert traffic from <b>' + worst.seg.name + '</b> — ' +
+          (alt ? 'suggest <b style="color:#2ed573;">' + alt.name + '</b> as alternative corridor.' : 'no free-flow corridor available; notify traffic control for signal preemption.');
+      } else {
+        rerEl.textContent = 'All monitored corridors operating within nominal capacity.';
+      }
+    }
+
+    // Auto-emit congestion alert when a segment first hits severe
+    if (worst && worst.lv.key === 'severe' && !st_prevSevere[worst.seg.id]) {
+      st_prevSevere[worst.seg.id] = Date.now();
+      try {
+        if (typeof addAlert === 'function') {
+          addAlert('Severe congestion · ' + worst.seg.name, worst.volume + ' veh/h · ' + worst.speed + ' km/h · load ' + Math.round(worst.ratio * 100) + '%', 'congestion', worst.seg.from[0], worst.seg.from[1], 'CH-CGN');
+        }
+      } catch (e) {}
+    } else if (worst && worst.lv.key !== 'severe') {
+      // clear cooldown after 60s
+      Object.keys(st_prevSevere).forEach(function (k) { if (Date.now() - st_prevSevere[k] > 60000) delete st_prevSevere[k]; });
+    }
+  }
+  var st_prevSevere = {};
+
+
+
+  function createDynamicTile(ch, label, lat, lng) {
+    var title = (label || '').trim();
+    if (!title) title = ch + ' · New camera';
+    else if (!/^CH-\d+\s*·/i.test(title) && title.indexOf('·') === -1) title = ch + ' · ' + title;
+    var tile = document.createElement('div');
+    tile.className = 'cam-tile selectable';
+    tile.dataset.ch = ch;
+    tile.dataset.lat = String(lat);
+    tile.dataset.lng = String(lng);
+    tile.dataset.defaultSrc = BRAND_FEED;
+    tile.dataset.dynamic = '1';
+    tile.innerHTML =
+      '<button type="button" class="btn-cfg" data-cfg="' + escapeHtml(ch) + '">Configure</button>' +
+      '<button type="button" class="btn-remove" data-remove="' + escapeHtml(ch) + '" title="Remove tile">Remove</button>' +
+      '<div class="cam-label"><span>' + escapeHtml(title) + '</span><span class="status-led off"></span></div>' +
+      '<video class="stream-vid" data-ch="' + escapeHtml(ch) + '" autoplay muted loop playsinline></video>' +
+      '<canvas class="ai-canvas" data-ch="' + escapeHtml(ch) + '"></canvas>' +
+      '<div class="placeholder stream-fail" style="display:none;">Configure stream URL</div>' +
+      '<div class="gps-pill ip-pill" data-ip="' + escapeHtml(ch) + '">—</div>';
+    camGrid.appendChild(tile);
+    tile.setAttribute('tabindex', '0');
+    tile.setAttribute('role', 'button');
+    tile.setAttribute('aria-label', 'Select camera ' + ch);
+    tile.addEventListener('click', function (e) {
+      if (e.target.closest('button')) return;
+      setSelectedTile(tile);
+    });
+    tile.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTile(tile); }
+    });
+    updateChTotal();
+    return tile;
+  }
+
+  function loadExtraTilesFromStorage() {
+    var list = loadExtraList();
+    list.forEach(function (row) {
+      createDynamicTile(row.ch, row.label, row.lat, row.lng);
+    });
+  }
+
+  function persistExtraTile(ch, label, lat, lng) {
+    var list = loadExtraList();
+    var i = list.findIndex(function (r) { return r.ch === ch; });
+    var row = { ch: ch, label: label, lat: lat, lng: lng };
+    if (i >= 0) list[i] = row; else list.push(row);
+    saveExtraList(list);
+  }
+
+  function removeExtraTile(ch) {
+    teardownCh(ch);
+    var list = loadExtraList().filter(function (r) { return r.ch !== ch; });
+    saveExtraList(list);
+    var store = loadStore();
+    delete store[ch];
+    saveStore(store);
+    var names = loadNameStore();
+    delete names[ch];
+    saveNameStore(names);
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    if (tile && tile.dataset.dynamic === '1') tile.remove();
+    refreshMapMarkers();
+    updateChTotal();
+    logLine(ch + ' tile removed');
+  }
+
+  function recountLive() {
+    liveChannelCount = 0;
+    document.querySelectorAll('.cam-tile').forEach(function (tile) {
+      var led = tile.querySelector('.status-led');
+      if (led && !led.classList.contains('off')) liveChannelCount++;
+    });
+    document.getElementById('chLive').textContent = String(liveChannelCount);
+    aiChCountEl.textContent = liveChannelCount + ' live';
+  }
+
+  function teardownCh(ch) {
+    teardownBrandFeed(ch);
+    if (hlsByCh[ch]) { try { hlsByCh[ch].destroy(); } catch (e) {} hlsByCh[ch] = null; }
+    if (vdoByCh[ch]) {
+      try { vdoByCh[ch].sdk.stopViewing(vdoByCh[ch].streamID); } catch (e) {}
+      try { vdoByCh[ch].sdk.disconnect(); } catch (e) {}
+      vdoByCh[ch] = null;
+    }
+    if (ch === 'CH-01' && stream01) {
+      stream01.getTracks().forEach(function (t) { t.stop(); });
+      stream01 = null;
+    }
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    if (!tile) return;
+    var v = tile.querySelector('video');
+    v.removeAttribute('src');
+    v.srcObject = null;
+    v.load();
+    var led = tile.querySelector('.status-led');
+    if (led) led.classList.add('off');
+    var fail = tile.querySelector('.stream-fail');
+    if (fail) fail.style.display = 'none';
+    v.style.display = '';
+  }
+
+  function setIpPill(ch, text) {
+    var el = document.querySelector('.ip-pill[data-ip="' + ch + '"]');
+    if (el) el.textContent = text;
+  }
+
+  function buildUrl(fullUrl, ip, port, path) {
+    var u = (fullUrl || '').trim();
+    if (u.indexOf('http://') === 0 || u.indexOf('https://') === 0) return u;
+    ip = (ip || '').trim();
+    if (!ip) return '';
+    var p = (port || '').trim() || '80';
+    var pa = (path || '').trim();
+    if (!pa || pa.charAt(0) !== '/') pa = '/' + (pa || 'video.mjpg');
+    return 'http://' + ip + ':' + p + pa;
+  }
+
+  function attachHls(videoEl, url) {
+    if (typeof Hls === 'undefined') return null;
+    if (Hls.isSupported()) {
+      var h = new Hls({ enableWorker: true, lowLatencyMode: true });
+      h.loadSource(url);
+      h.attachMedia(videoEl);
+      return h;
+    }
+    if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+      videoEl.src = url;
+      return null;
+    }
+    return null;
+  }
+
+  function isBrandFeedUrl(url) {
+    return url === BRAND_FEED || url === BRAND_ASSET || (url && url.indexOf('national survaillence') !== -1);
+  }
+
+  function loadBrandImage() {
+    if (brandImage) return Promise.resolve(brandImage);
+    if (!brandImageLoad) {
+      brandImageLoad = new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.onload = function () { brandImage = img; resolve(img); };
+        img.onerror = function () { reject(new Error('Could not load ' + BRAND_ASSET)); };
+        img.src = BRAND_ASSET;
+      });
+    }
+    return brandImageLoad;
+  }
+
+  function teardownBrandFeed(ch) {
+    var bf = brandFeedByCh[ch];
+    if (!bf) return;
+    if (bf.raf) cancelAnimationFrame(bf.raf);
+    if (bf.stream) bf.stream.getTracks().forEach(function (t) { t.stop(); });
+    brandFeedByCh[ch] = null;
+  }
+
+  function brandPhaseForCh(ch) {
+    var m = (ch || '').match(/^CH-(\d+)$/i);
+    return m ? (parseInt(m[1], 10) - 2) * 1.15 : 0;
+  }
+
+  function attachBrandFeed(videoEl, ch, tile) {
+    teardownBrandFeed(ch);
+    var phase = brandPhaseForCh(ch);
+    loadBrandImage().then(function (img) {
+      var W = 1280, H = 720;
+      var canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      var ctx = canvas.getContext('2d');
+      var stream = canvas.captureStream(30);
+      var start = performance.now();
+      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function draw(t) {
+        var elapsed = (t - start) / 1000 + phase;
+        ctx.fillStyle = '#050a12';
+        ctx.fillRect(0, 0, W, H);
+
+        var iw = img.naturalWidth, ih = img.naturalHeight;
+        var baseScale = Math.max(W / iw, H / ih);
+        var scale = reduced ? baseScale : baseScale * (1 + 0.028 * Math.sin(elapsed * 0.38));
+        var panX = reduced ? 0 : Math.sin(elapsed * 0.22) * 14;
+        var panY = reduced ? 0 : Math.cos(elapsed * 0.18) * 10;
+        var dw = iw * scale, dh = ih * scale;
+        ctx.drawImage(img, (W - dw) / 2 + panX, (H - dh) / 2 + panY, dw, dh);
+
+        if (!reduced) {
+          var scanY = (elapsed * 72) % (H + 50) - 25;
+          var scanGrad = ctx.createLinearGradient(0, scanY - 28, 0, scanY + 28);
+          scanGrad.addColorStop(0, 'rgba(0,200,255,0)');
+          scanGrad.addColorStop(0.45, 'rgba(0,200,255,0.32)');
+          scanGrad.addColorStop(1, 'rgba(0,200,255,0)');
+          ctx.fillStyle = scanGrad;
+          ctx.fillRect(0, scanY - 28, W, 56);
+
+          var cx = W * 0.5, cy = H * 0.42, r = Math.min(W, H) * 0.36;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(elapsed * 0.12);
+          ctx.strokeStyle = 'rgba(0,200,255,0.22)';
+          ctx.lineWidth = 1;
+          for (var i = 0; i < 48; i++) {
+            var a = (i / 48) * Math.PI * 2;
+            var rr = r + (i % 4 === 0 ? 10 : 4);
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(-elapsed * 0.18);
+          ctx.strokeStyle = 'rgba(0,200,255,0.14)';
+          ctx.setLineDash([5, 14]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          var laserAlpha = 0.3 + 0.4 * (0.5 + 0.5 * Math.sin(elapsed * 2.8));
+          var sweep = Math.sin(elapsed * 0.6) * 0.04;
+          var laserGrad = ctx.createLinearGradient(W * (0.18 + sweep), cy, W * 0.02, cy);
+          laserGrad.addColorStop(0, 'rgba(255,50,50,0)');
+          laserGrad.addColorStop(0.55, 'rgba(255,70,70,' + laserAlpha + ')');
+          laserGrad.addColorStop(1, 'rgba(255,50,50,0)');
+          ctx.fillStyle = laserGrad;
+          ctx.fillRect(0, cy - 3, W * 0.38, 6);
+
+          var glow = 0.55 + 0.45 * Math.sin(elapsed * 1.6);
+          ctx.fillStyle = 'rgba(0,200,255,' + (0.04 * glow) + ')';
+          ctx.fillRect(0, H * 0.72, W, H * 0.08);
+        }
+
+        var vig = ctx.createRadialGradient(W * 0.5, H * 0.45, H * 0.25, W * 0.5, H * 0.45, H * 0.78);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(10, H - 30, 148, 22);
+        ctx.fillStyle = '#00c8ff';
+        ctx.font = 'bold 11px system-ui,sans-serif';
+        ctx.fillText('NSS · ' + ch, 16, H - 14);
+
+        if (!reduced && Math.floor(elapsed * 2) % 2 === 0) {
+          ctx.fillStyle = '#ff4757';
+          ctx.beginPath();
+          ctx.arc(W - 22, 20, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '9px system-ui,sans-serif';
+          ctx.fillText('REC', W - 38, 24);
+        }
+      }
+
+      function loop(t) {
+        if (!brandFeedByCh[ch]) return;
+        draw(t);
+        brandFeedByCh[ch].raf = requestAnimationFrame(loop);
+      }
+
+      brandFeedByCh[ch] = { canvas: canvas, stream: stream, raf: 0 };
+      videoEl.srcObject = stream;
+      videoEl.muted = true;
+      videoEl.loop = false;
+      videoEl.removeAttribute('src');
+      videoEl.play().then(function () {
+        setIpPill(ch, 'Smart City Traffic · live');
+        onStreamOk(tile, ch, 'brand');
+        resizeAllCanvases();
+        loop(performance.now());
+      }).catch(function () { onStreamFail(tile, ch, 'Brand feed play'); });
+    }).catch(function (e) {
+      onStreamFail(tile, ch, e.message || 'Brand image missing');
+    });
+  }
+
+  function onStreamOk(tile, ch, label) {
+    var led = tile.querySelector('.status-led');
+    var fail = tile.querySelector('.stream-fail');
+    if (led) led.classList.remove('off');
+    if (fail) fail.style.display = 'none';
+    tile.querySelector('video').style.display = '';
+    recountLive();
+    logLine(ch + ' online ' + (label || ''));
+  }
+
+  function onStreamFail(tile, ch, msg) {
+    var v = tile.querySelector('video');
+    var fail = tile.querySelector('.stream-fail');
+    if (hlsByCh[ch]) { try { hlsByCh[ch].destroy(); } catch (e) {} hlsByCh[ch] = null; }
+    v.style.display = 'none';
+    if (fail) { fail.style.display = 'flex'; fail.textContent = msg || 'Stream failed'; }
+    tile.querySelector('.status-led').classList.add('off');
+    recountLive();
+    logLine(ch + ' fail: ' + (msg || ''));
+  }
+
+  function connectChannel(ch, config) {
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    if (!tile) return;
+    teardownCh(ch);
+    var v = tile.querySelector('video');
+    var store = loadStore();
+    store[ch] = config || store[ch];
+    saveStore(store);
+
+    if (ch === 'CH-01' && config && config.mode === 'camera') {
+      setIpPill(ch, 'Device camera');
+      navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: useRearCamera ? { ideal: 'environment' } : 'user' } }).
+        then(function (s) {
+          stream01 = s;
+          v.srcObject = s;
+          return v.play();
+        }).then(function () { onStreamOk(tile, ch, 'camera'); resizeAllCanvases(); }).
+        catch(function (e) { onStreamFail(tile, ch, e.message); });
+      return;
+    }
+
+    var url = config && config.mode === 'camera' && ch === 'CH-01' ? '' : (config && config.url) || buildUrl(config.fullUrl, config.ip, config.port, config.path);
+    if (!url && ch !== 'CH-01') {
+      url = tile.dataset.defaultSrc || '';
+    }
+    if (!url && ch === 'CH-01') {
+      onStreamFail(tile, ch, 'Set URL or use device camera');
+      return;
+    }
+
+    if (isBrandFeedUrl(url) || (config && config.mode === 'brand')) {
+      attachBrandFeed(v, ch, tile);
+      return;
+    }
+
+    // VDO.Ninja viewer links are WebRTC; they won't play as a normal <video src="..."> URL.
+    // If user pastes a VDO.Ninja link (e.g. https://vdo.ninja/?view=STREAMID), use VDONinjaSDK to get a MediaStream.
+    if (url && url.indexOf('vdo.ninja') !== -1) {
+      try {
+        if (typeof VDONinjaSDK === 'undefined') {
+          onStreamFail(tile, ch, 'VDO.Ninja SDK not loaded');
+          return;
+        }
+        var u = new URL(url);
+        var sid = u.searchParams.get('view') || u.searchParams.get('streamid') || u.searchParams.get('push') || u.searchParams.get('id');
+        if (!sid) {
+          onStreamFail(tile, ch, 'VDO link needs ?view=STREAM_ID');
+          return;
+        }
+        setIpPill(ch, 'VDO.Ninja view=' + sid);
+
+        var sdk = new VDONinjaSDK({ salt: 'vdo.ninja', debug: false });
+        vdoByCh[ch] = { sdk: sdk, streamID: sid };
+
+        sdk.addEventListener('track', function (ev) {
+          if (!ev || !ev.detail || !ev.detail.track) return;
+          if (!v.srcObject) v.srcObject = new MediaStream();
+          try { v.srcObject.addTrack(ev.detail.track); } catch (e) {}
+          v.play().catch(function () {});
+          onStreamOk(tile, ch, 'VDO');
+          resizeAllCanvases();
+        });
+        sdk.addEventListener('error', function () {
+          onStreamFail(tile, ch, 'VDO error');
+        });
+
+        // quickView handles connect + view
+        Promise.resolve(sdk.quickView({ streamID: sid, audio: false, video: true })).then(function () {
+          logLine(ch + ' VDO view start: ' + sid);
+        }).catch(function (e) {
+          onStreamFail(tile, ch, 'VDO connect failed');
+          logLine('VDO error: ' + (e && e.message ? e.message : e));
+        });
+      } catch (e) {
+        onStreamFail(tile, ch, 'Bad VDO link');
+      }
+      return;
+    }
+
+    setIpPill(ch, url.replace(/^https?:\/\//, '').slice(0, 42) + (url.length > 50 ? '…' : ''));
+
+    if (url.indexOf('.m3u8') >= 0 || url.indexOf('m3u8') >= 0) {
+      var h = attachHls(v, url);
+      if (h) hlsByCh[ch] = h;
+      v.play().then(function () { onStreamOk(tile, ch, 'HLS'); resizeAllCanvases(); }).catch(function () { onStreamFail(tile, ch, 'HLS play'); });
+      if (h && typeof Hls !== 'undefined') h.on(Hls.Events.ERROR, function (_, data) { if (data.fatal) onStreamFail(tile, ch, 'HLS fatal'); });
+    } else {
+      v.srcObject = null;
+      v.src = url;
+      v.loop = true;
+      v.play().then(function () { onStreamOk(tile, ch, 'HTTP'); resizeAllCanvases(); }).catch(function () { onStreamFail(tile, ch, 'HTTP/CORS'); });
+    }
+    v.onerror = function () { onStreamFail(tile, ch, 'video error'); };
+  }
+
+  function migrateStoredUrl(url) {
+    if (!url) return url;
+    if (url.indexOf('gtv-videos-bucket') !== -1 || url.indexOf('ForBigger') !== -1) return BRAND_FEED;
+    return url;
+  }
+
+  function initAllFromStorage() {
+    var store = loadStore();
+    var channels = [];
+    document.querySelectorAll('.cam-tile[data-ch]').forEach(function (t) { channels.push(t.dataset.ch); });
+    channels.forEach(function (ch) {
+      var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+      if (!tile) return;
+      var def = tile.dataset.defaultSrc || BRAND_FEED;
+      var c = store[ch];
+      if (ch === 'CH-01') {
+        if (c && c.mode === 'camera') connectChannel(ch, c);
+        else if (c && c.url) connectChannel(ch, c);
+        else if (c && (c.ip || c.fullUrl)) connectChannel(ch, Object.assign({ mode: 'url', url: buildUrl(c.fullUrl, c.ip, c.port, c.path) }, c));
+        else connectChannel(ch, { mode: 'camera' });
+      } else {
+        if (c && (c.url || c.ip || c.fullUrl)) {
+          var url = migrateStoredUrl(c.url || buildUrl(c.fullUrl, c.ip, c.port, c.path));
+          if (url === BRAND_FEED && c.url && c.url !== BRAND_FEED) {
+            store[ch] = { mode: 'brand', url: BRAND_FEED };
+            saveStore(store);
+          }
+          if (isBrandFeedUrl(url) || c.mode === 'brand') connectChannel(ch, { mode: 'brand', url: BRAND_FEED });
+          else connectChannel(ch, Object.assign({ mode: 'url', url: url }, c));
+        } else {
+          connectChannel(ch, { mode: 'brand', url: def === BRAND_FEED ? BRAND_FEED : def });
+        }
+      }
+    });
+  }
+
+  function resizeAllCanvases() {
+    document.querySelectorAll('.cam-tile').forEach(function (tile) {
+      var v = tile.querySelector('video');
+      var c = tile.querySelector('.ai-canvas');
+      if (!v || !c || v.style.display === 'none') return;
+      var r = v.getBoundingClientRect();
+      c.width = Math.max(1, r.width);
+      c.height = Math.max(1, r.height);
+    });
+  }
+  window.addEventListener('resize', function () { resizeAllCanvases(); if (map) setTimeout(function () { map.invalidateSize(); }, 200); });
+
+  function logLine(line) {
+    logEl.textContent = '[' + new Date().toLocaleTimeString() + '] ' + line + '\n' + logEl.textContent;
+    if (logEl.textContent.length > 8000) logEl.textContent = logEl.textContent.slice(0, 4000);
+  }
+
+  function addTimeline(kind, msg, critical) {
+    var empty = document.getElementById('timelineEmpty');
+    if (empty) empty.style.display = 'none';
+    var div = document.createElement('div');
+    div.className = 'tl-item' + (critical ? ' critical' : '');
+    div.innerHTML = '<div class="tl-time">' + escapeHtml(new Date().toLocaleString()) + ' · ' + escapeHtml(kind) + '</div><div class="tl-msg">' + escapeHtml(msg) + '</div>';
+    timelineEl.prepend(div);
+    while (timelineEl.children.length > 41) timelineEl.removeChild(timelineEl.lastChild);
+  }
+
+  function nextIncidentId() {
+    return 'NS-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  }
+
+  function addAlert(title, detail, ruleKey, lat, lng, chLabel) {
+    if (ruleKey && rules[ruleKey] === false) return;
+    alertCount++;
+    mAlerts.textContent = alertCount;
+    var id = nextIncidentId();
+    document.getElementById('incidentId').textContent = 'Incident: ' + id;
+    if (lat != null && lng != null) setIncidentGps(lat, lng, chLabel || '');
+    var empty = document.getElementById('alertsEmpty');
+    if (empty) empty.style.display = 'none';
+    var div = document.createElement('div');
+    div.className = 'alert-box';
+    div.innerHTML = '<strong>' + escapeHtml(title) + '</strong><div class="meta">' + escapeHtml(detail || '') + ' · ' + escapeHtml(id) + '</div>';
+    alertsEl.prepend(div);
+    while (alertsEl.children.length > 16) alertsEl.removeChild(alertsEl.lastChild);
+    addTimeline('Alert', title + (detail ? ' — ' + detail : ''), true);
+    logLine('ALERT ' + id + ' ' + title);
+    if (rules.dispatch && (ruleKey === 'atm' || ruleKey === 'fire' || ruleKey === 'weapon' || ruleKey === 'violence' || ruleKey === 'accident')) {
+      addTimeline('Dispatch', 'Auto-dispatch ' + id + ' (' + (ruleKey || 'event') + ')');
+      logLine('AUTO-DISPATCH queued for ' + id);
+    }
+  }
+
+  function bumpEvent() { eventCount++; mEvents.textContent = eventCount; }
+
+  function colorForClass(cls) {
+    var c = (cls || '').toLowerCase();
+    if (c === 'person') return '#00c8ff';
+    if (c === 'car' || c === 'truck' || c === 'bus') return '#ffa502';
+    if (c === 'bicycle' || c === 'motorcycle') return '#2ed573';
+    return '#ff4757';
+  }
+
+  function normalizeMpDetections(result) {
+    if (!result || !result.detections) return [];
+    return result.detections.map(function (d) {
+      var cat = d.categories && d.categories[0];
+      var box = d.boundingBox || {};
+      return {
+        class: cat ? cat.categoryName : '?',
+        score: cat ? cat.score : 0,
+        bbox: [box.originX || 0, box.originY || 0, box.width || 0, box.height || 0]
+      };
+    }).filter(function (p) { return p.score >= minConfidence; });
+  }
+
+  function drawOnCanvas(ctx, videoEl, canvas, predictions, channelId) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    var vw = videoEl.videoWidth, vh = videoEl.videoHeight, cw = canvas.width, chh = canvas.height;
+    if (!vw || !vh) return;
+    var scaleX = cw / vw, scaleY = chh / vh;
+    var roi = getAtmRoi(channelId);
+    if (roi && rules.atm) {
+      var rx = roi[0] * cw, ry = roi[1] * chh, rw = roi[2] * cw, rh = roi[3] * chh;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 77, 79, 0.9)';
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.fillStyle = 'rgba(255, 77, 79, 0.12)';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.fillStyle = '#ff9f9f';
+      ctx.font = '10px system-ui';
+      ctx.fillText('ATM ROI', rx + 4, Math.max(12, ry - 4));
+      ctx.restore();
+    }
+    predictions.filter(function (p) { return p.score >= minConfidence; }).forEach(function (p) {
+      var x = p.bbox[0], y = p.bbox[1], w = p.bbox[2], h = p.bbox[3];
+      var color = colorForClass(p.class);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x * scaleX, y * scaleY, w * scaleX, h * scaleY);
+      var label = p.class + ' ' + (p.score * 100).toFixed(0) + '%';
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
+      ctx.fillRect(x * scaleX, y * scaleY - 16, ctx.measureText(label).width + 8, 16);
+      ctx.fillStyle = color;
+      ctx.font = '10px system-ui';
+      ctx.fillText(label, x * scaleX + 4, y * scaleY - 4);
+    });
+  }
+
+  // --- Traffic event heuristics (demo, browser-only) ---
+  var chState = {}; // per channel: dwell timers, last fire score, etc.
+  function getChState(ch) {
+    if (!chState[ch]) chState[ch] = {
+      lastTs: performance.now(),
+      atmDwellMs: 0,
+      lastFireScore: 0,
+      lastFireTs: 0,
+      lastEventAt: {}, // ruleKey -> ts
+      fireCanvas: null,
+      fireCtx: null
+    };
+    return chState[ch];
+  }
+  function cooldownOk(st, key, now, ms) {
+    var t = st.lastEventAt[key] || 0;
+    if (now - t < ms) return false;
+    st.lastEventAt[key] = now;
+    return true;
+  }
+  function cls(p) { return (p.class || '').toLowerCase(); }
+  function iou(a, b) {
+    var ax1=a[0], ay1=a[1], ax2=a[0]+a[2], ay2=a[1]+a[3];
+    var bx1=b[0], by1=b[1], bx2=b[0]+b[2], by2=b[1]+b[3];
+    var ix1=Math.max(ax1,bx1), iy1=Math.max(ay1,by1), ix2=Math.min(ax2,bx2), iy2=Math.min(ay2,by2);
+    var iw=Math.max(0,ix2-ix1), ih=Math.max(0,iy2-iy1);
+    var inter=iw*ih;
+    var ua=a[2]*a[3] + b[2]*b[3] - inter;
+    return ua ? inter/ua : 0;
+  }
+  function overlapsNorm(b, roi, vw, vh) {
+    // roi in normalized [x,y,w,h] (0..1) vs bbox in pixels
+    var rx = roi[0] * vw, ry = roi[1] * vh, rw = roi[2] * vw, rh = roi[3] * vh;
+    var bx = b[0], by = b[1], bw = b[2], bh = b[3];
+    var ix = Math.max(0, Math.min(rx+rw, bx+bw) - Math.max(rx, bx));
+    var iy = Math.max(0, Math.min(ry+rh, by+bh) - Math.max(ry, by));
+    return (ix * iy) > 0;
+  }
+  function fireHeuristic(videoEl, st) {
+    // very lightweight fire-like color/flicker heuristic on downscaled frame
+    try {
+      if (!st.fireCanvas) {
+        st.fireCanvas = document.createElement('canvas');
+        st.fireCanvas.width = 96;
+        st.fireCanvas.height = 54;
+        st.fireCtx = st.fireCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      var c = st.fireCanvas, ctx = st.fireCtx;
+      ctx.drawImage(videoEl, 0, 0, c.width, c.height);
+      var img = ctx.getImageData(0, 0, c.width, c.height).data;
+      var hot = 0;
+      var total = c.width * c.height;
+      for (var i=0; i<img.length; i+=4) {
+        var r=img[i], g=img[i+1], b=img[i+2];
+        // fire-ish: red/orange dominant + bright
+        if (r > 180 && g > 70 && g < r && b < 120) hot++;
+      }
+      var ratio = hot / total; // 0..1
+      // flicker-ish: compare to last score
+      var flicker = Math.abs(ratio - (st.lastFireScore || 0));
+      st.lastFireScore = ratio;
+      return { ratio: ratio, flicker: flicker };
+    } catch (e) {
+      return { ratio: 0, flicker: 0 };
+    }
+  }
+
+  var OC_CLASSES = ['car'];
+  var objCount = { now: {}, sum: {}, chPrev: {} };
+  OC_CLASSES.forEach(function(k){ objCount.now[k]=0; objCount.sum[k]=0; });
+
+  function renderObjCount() {
+    var grid = document.getElementById('objCountGrid');
+    if (!grid) return;
+    var vehNow = 0, vehSum = 0;
+    OC_CLASSES.forEach(function(k){
+      var cell = grid.querySelector('[data-oc="'+k+'"]');
+      if (cell) {
+        cell.querySelector('.oc-now').textContent = objCount.now[k] || 0;
+        cell.querySelector('.oc-sum').textContent = objCount.sum[k] || 0;
+      }
+      vehNow += objCount.now[k]||0; vehSum += objCount.sum[k]||0;
+    });
+    var a = document.getElementById('ocVehNow'); if (a) a.textContent = vehNow;
+    var b = document.getElementById('ocVehSum'); if (b) b.textContent = vehSum;
+    // Drive the "Vehicles detected" KPI from cumulative car count only
+    if (typeof mEvents !== 'undefined' && mEvents) mEvents.textContent = vehSum;
+  }
+
+  function updateObjectCounts(ch, predictions, th) {
+    var perCh = {};
+    OC_CLASSES.forEach(function(k){ perCh[k]=0; });
+    for (var i=0;i<predictions.length;i++) {
+      var p = predictions[i];
+      if (p.score < th) continue;
+      var c = cls(p);
+      if (perCh.hasOwnProperty(c)) perCh[c]++;
+    }
+    objCount.chPrev[ch] = objCount.chPrev[ch] || {};
+    var prev = objCount.chPrev[ch];
+    OC_CLASSES.forEach(function(k){
+      var cur = perCh[k];
+      var was = prev[k] || 0;
+      if (cur > was) objCount.sum[k] += (cur - was);
+      prev[k] = cur;
+    });
+    // Recompute "now" across all channels
+    var totals = {}; OC_CLASSES.forEach(function(k){ totals[k]=0; });
+    Object.keys(objCount.chPrev).forEach(function(chk){
+      var pv = objCount.chPrev[chk];
+      OC_CLASSES.forEach(function(k){ totals[k] += (pv[k]||0); });
+    });
+    objCount.now = totals;
+    renderObjCount();
+  }
+
+  function processAlertsChannel(predictions, ch, lat, lng, videoEl) {
+    var now = performance.now();
+    var st = getChState(ch);
+    var dt = now - (st.lastTs || now);
+    st.lastTs = now;
+
+    var th = Math.max(minConfidence, 0.45);
+    updateObjectCounts(ch, predictions, th);
+    var persons = predictions.filter(function (p) { return cls(p) === 'person' && p.score >= th; });
+    var vehicles = predictions.filter(function (p) { var c = cls(p); return (c === 'car' || c === 'truck' || c === 'bus' || c === 'motorcycle' || c === 'bicycle') && p.score >= th; });
+    var weapons = predictions.filter(function (p) { var c = cls(p); return (c === 'knife' || c === 'scissors') && p.score >= th; }); // COCO has knife/scissors (not gun)
+
+    // Person / vehicle base alerts (live)
+    if (persons.length && rules.person && cooldownOk(st, 'person', now, 7000)) {
+      addAlert('Person detected · ' + ch, persons.length + ' person(s) above threshold', 'person', lat, lng, ch);
+      bumpEvent();
+    }
+    if (vehicles.length && rules.vehicle && cooldownOk(st, 'vehicle', now, 7000)) {
+      addAlert('Vehicle activity · ' + ch, vehicles.length + ' vehicle(s) above threshold', 'vehicle', lat, lng, ch);
+      bumpEvent();
+    }
+
+    // ATM tampering: person overlaps configured ATM ROI for >= 8s (per channel)
+    if (rules.atm && videoEl && persons.length) {
+      var vw = videoEl.videoWidth || 0, vh = videoEl.videoHeight || 0;
+      var atmRoi = getAtmRoi(ch); // x,y,w,h normalized
+      var inAtm = false;
+      if (vw && vh) {
+        inAtm = persons.some(function (p) { return overlapsNorm(p.bbox, atmRoi, vw, vh); });
+      }
+      st.atmDwellMs = inAtm ? (st.atmDwellMs + dt) : Math.max(0, st.atmDwellMs - dt * 2);
+      if (st.atmDwellMs > 8000 && cooldownOk(st, 'atm', now, 20000)) {
+        addAlert('ATM tampering suspected · ' + ch, 'Dwell in ATM zone: ' + Math.round(st.atmDwellMs/1000) + 's', 'atm', lat, lng, ch);
+        bumpEvent();
+        st.atmDwellMs = 0;
+      }
+    }
+
+    // Weapon/threat object (COCO-limited): knife/scissors
+    if (rules.weapon && weapons.length && cooldownOk(st, 'weapon', now, 15000)) {
+      addAlert('Weapon-like object · ' + ch, weapons[0].class + ' ' + Math.round(weapons[0].score*100) + '%', 'weapon', lat, lng, ch);
+      bumpEvent();
+    }
+
+    // Violence heuristic: >=2 persons + rapid bbox change frame-to-frame (very rough)
+    if (rules.violence && persons.length >= 2) {
+      st._lastPersons = st._lastPersons || [];
+      var motion = 0;
+      if (st._lastPersons.length) {
+        // match first person bbox to previous by IOU and measure change
+        var cur = persons[0].bbox;
+        var best = 0;
+        st._lastPersons.forEach(function (pb) { best = Math.max(best, iou(cur, pb)); });
+        motion = 1 - best; // higher = more change
+      }
+      st._lastPersons = persons.map(function (p) { return p.bbox; }).slice(0, 3);
+      if (motion > 0.65 && cooldownOk(st, 'violence', now, 20000)) {
+        addAlert('Violent conduct (heuristic) · ' + ch, 'Crowd motion spike detected', 'violence', lat, lng, ch);
+        bumpEvent();
+      }
+    }
+
+    // Fire heuristic from pixels (no ML class needed)
+    if (rules.fire && videoEl) {
+      var fh = fireHeuristic(videoEl, st);
+      // require both a hot ratio and flicker change
+      if (fh.ratio > 0.10 && fh.flicker > 0.03 && cooldownOk(st, 'fire', now, 25000)) {
+        addAlert('Fire / smoke signature · ' + ch, 'Heat-like pixels ' + Math.round(fh.ratio*100) + '%', 'fire', lat, lng, ch);
+        bumpEvent();
+      }
+    }
+
+    // Road accident heuristic: vehicle + person + sudden motion spike
+    if (rules.accident && vehicles.length && persons.length) {
+      st._lastVeh = st._lastVeh || [];
+      var spike = 0;
+      if (st._lastVeh.length) {
+        var curv = vehicles[0].bbox;
+        var bestv = 0;
+        st._lastVeh.forEach(function (vb) { bestv = Math.max(bestv, iou(curv, vb)); });
+        spike = 1 - bestv;
+      }
+      st._lastVeh = vehicles.map(function (p) { return p.bbox; }).slice(0, 2);
+      if (spike > 0.70 && cooldownOk(st, 'accident', now, 25000)) {
+        addAlert('Road accident suspected · ' + ch, 'Vehicle motion spike + person present', 'accident', lat, lng, ch);
+        bumpEvent();
+      }
+    }
+  }
+
+  function getActiveVideos() {
+    var list = [];
+    document.querySelectorAll('.cam-tile').forEach(function (tile) {
+      var v = tile.querySelector('video');
+      var led = tile.querySelector('.status-led');
+      if (!led || led.classList.contains('off')) return;
+      if (v.style.display === 'none') return;
+      if (v.readyState < 2 || !v.videoWidth) return;
+      var c = tile.querySelector('.ai-canvas');
+      if (!c) return;
+      var ctx = c.getContext('2d');
+      list.push({
+        video: v, canvas: c, ctx: ctx, ch: tile.dataset.ch,
+        lat: parseFloat(tile.dataset.lat), lng: parseFloat(tile.dataset.lng)
+      });
+    });
+    return list;
+  }
+
+  function detectLoop() {
+    if (!running || (!model && !mpDetector)) return;
+    var active = getActiveVideos();
+    if (!active.length) {
+      requestAnimationFrame(detectLoop);
+      return;
+    }
+    resizeAllCanvases();
+    var t0 = performance.now();
+    function runDetect(vid) {
+      if (mpDetector) {
+        try {
+          var ts = performance.now();
+          var r = mpDetector.detectForVideo(vid, ts);
+          return Promise.resolve(normalizeMpDetections(r));
+        } catch (e) {
+          return Promise.resolve([]);
+        }
+      }
+      return model.detect(vid, 20, minConfidence);
+    }
+    function finish(dt, label) {
+      latencyEma = Math.round(latencyEma * 0.8 + dt * 0.2);
+      document.getElementById('latency').textContent = latencyEma;
+      frameCount++;
+      var now = performance.now();
+      if (now - lastTime >= 1000) {
+        perfEl.textContent = label + ' · ' + frameCount + '/s';
+        frameCount = 0;
+        lastTime = now;
+        document.getElementById('npuLoad').textContent = running ? label : 'Idle';
+      }
+      requestAnimationFrame(detectLoop);
+    }
+    if (useSequentialInfer) {
+      seqInferIndex = (seqInferIndex + 1) % active.length;
+      active.forEach(function (a, i) {
+        if (i !== seqInferIndex) a.ctx.clearRect(0, 0, a.canvas.width, a.canvas.height);
+      });
+      var a = active[seqInferIndex];
+      runDetect(a.video).then(function (predictions) {
+        drawOnCanvas(a.ctx, a.video, a.canvas, predictions, a.ch);
+        processAlertsChannel(predictions, a.ch, a.lat, a.lng, a.video);
+        finish(Math.round(performance.now() - t0), 'seq 1ch');
+      }).catch(function () { requestAnimationFrame(detectLoop); });
+    } else {
+      Promise.all(active.map(function (a) { return runDetect(a.video); })).then(function (results) {
+        results.forEach(function (predictions, i) {
+          var a = active[i];
+          drawOnCanvas(a.ctx, a.video, a.canvas, predictions, a.ch);
+          processAlertsChannel(predictions, a.ch, a.lat, a.lng, a.video);
+        });
+        finish(Math.round(performance.now() - t0), active.length + ' concurrent');
+      }).catch(function () { requestAnimationFrame(detectLoop); });
+    }
+  }
+
+  async function loadModel() {
+    var q = document.getElementById('aiQuality').value;
+    mpDetector = null;
+    model = null;
+    setAiLoading(true, 'Loading AI model…');
+    try {
+    if (q === 'mp-lite2' || q === 'mp-lite0') {
+      statusText.textContent = 'Loading MediaPipe EfficientDet…';
+      try {
+        var pkg = MP_PKG_JSDELIVR;
+        var mod;
+        try {
+          mod = await import(pkg + MP_BUNDLE);
+        } catch (e1) {
+          pkg = MP_PKG_UNPKG;
+          mod = await import(pkg + MP_BUNDLE);
+        }
+        var vision = await mod.FilesetResolver.forVisionTasks(pkg + MP_WASM_DIR);
+        var path = q === 'mp-lite2' ? MP_LITE2 : MP_LITE0;
+        mpDetector = await mod.ObjectDetector.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: path },
+          runningMode: 'VIDEO',
+          scoreThreshold: minConfidence,
+          maxResults: 25
+        });
+        document.getElementById('modelPill').textContent = q === 'mp-lite2' ? 'EfficientDet-Lite2' : 'EfficientDet-Lite0';
+        statusText.textContent = 'AI ready — MediaPipe (better than COCO-SSD)';
+        logLine('MediaPipe ObjectDetector loaded: ' + path.split('/').pop());
+        addTimeline('AI', 'EfficientDet — Google MediaPipe');
+      } catch (e) {
+        statusText.textContent = 'MediaPipe failed — try Legacy COCO-SSD';
+        logLine('MediaPipe load error: ' + e.message);
+        alert('MediaPipe could not load (need HTTPS or localhost). Error: ' + e.message + '\n\nSwitch model to Legacy COCO-SSD.');
+        throw e;
+      }
+      return;
+    }
+    var base = q === 'coco-fast' ? 'lite_mobilenet_v2' : 'mobilenet_v2';
+    modelBase = base;
+    statusText.textContent = 'Loading COCO-SSD…';
+    model = await cocoSsd.load({ base: base });
+    document.getElementById('modelPill').textContent = 'COCO-SSD ' + (base === 'mobilenet_v2' ? 'MobileNet v2' : 'Lite');
+    statusText.textContent = 'AI ready — legacy COCO-SSD';
+    logLine('COCO-SSD loaded: ' + base);
+    addTimeline('AI', 'Legacy COCO-SSD');
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  document.querySelectorAll('.cam-tile.selectable').forEach(function (tile) {
+    tile.setAttribute('tabindex', '0');
+    tile.setAttribute('role', 'button');
+    tile.setAttribute('aria-label', 'Select camera ' + (tile.dataset.ch || ''));
+    tile.setAttribute('aria-pressed', tile.classList.contains('selected') ? 'true' : 'false');
+    function selectFromTile(e) {
+      if (e.target.closest('button')) return;
+      setSelectedTile(tile);
+    }
+    tile.addEventListener('click', selectFromTile);
+    tile.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTile(tile); }
+    });
+  });
+
+  camGrid.addEventListener('click', function (e) {
+    var rm = e.target.closest('.btn-remove');
+    if (rm) {
+      e.stopPropagation();
+      var ch = rm.getAttribute('data-remove');
+      if (confirm('Remove ' + ch + ' from matrix?')) removeExtraTile(ch);
+      return;
+    }
+    var cfg = e.target.closest('.btn-cfg');
+    if (!cfg) return;
+    e.stopPropagation();
+    var ch = cfg.getAttribute('data-cfg');
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    document.getElementById('modalCh').value = ch;
+    document.getElementById('modalTitle').textContent = 'Camera source · ' + ch;
+    document.getElementById('modalCamName').value = getCameraName(ch);
+    document.getElementById('modalBlockGps').style.display = 'block';
+    document.getElementById('modalLat').value = tile ? tile.dataset.lat : '';
+    document.getElementById('modalLng').value = tile ? tile.dataset.lng : '';
+    document.getElementById('modalDeleteTile').style.display = (tile && tile.dataset.dynamic === '1') ? 'inline-block' : 'none';
+    var store = loadStore();
+    var c = store[ch] || {};
+    document.getElementById('modalMode').innerHTML = '';
+    if (ch === 'CH-01') {
+      document.getElementById('modalMode').innerHTML = '<option value="url">IP / HTTP / HLS URL</option><option value="camera">Device camera</option>';
+    } else {
+      document.getElementById('modalMode').innerHTML = '<option value="url">IP / HTTP / HLS URL</option>';
+    }
+    document.getElementById('modalMode').value = (ch === 'CH-01' && c.mode === 'camera') ? 'camera' : 'url';
+    document.getElementById('modalFullUrl').value = c.fullUrl || c.url || '';
+    document.getElementById('modalIp').value = c.ip || '';
+    document.getElementById('modalPort').value = c.port || '';
+    document.getElementById('modalPath').value = c.path || '/video.mjpg';
+    document.getElementById('blockUrl').style.display = document.getElementById('modalMode').value === 'camera' ? 'none' : 'block';
+    openModal('camModal');
+  });
+
+  document.getElementById('modalMode').addEventListener('change', function () {
+    document.getElementById('blockUrl').style.display = this.value === 'camera' ? 'none' : 'block';
+  });
+  document.getElementById('modalClose').addEventListener('click', function () {
+    closeModal('camModal');
+  });
+  document.getElementById('modalDeleteTile').addEventListener('click', function () {
+    var ch = document.getElementById('modalCh').value;
+    closeModal('camModal');
+    if (confirm('Remove ' + ch + '?')) removeExtraTile(ch);
+  });
+  document.getElementById('modalClear').addEventListener('click', function () {
+    var ch = document.getElementById('modalCh').value;
+    var store = loadStore();
+    delete store[ch];
+    saveStore(store);
+    closeModal('camModal');
+    if (ch === 'CH-01') connectChannel(ch, { mode: 'camera' });
+    else {
+      var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+      var def = (tile && tile.dataset.defaultSrc) || BRAND_FEED;
+      connectChannel(ch, isBrandFeedUrl(def) ? { mode: 'brand', url: BRAND_FEED } : { mode: 'url', url: def });
+    }
+    logLine(ch + ' reset to default');
+  });
+  document.getElementById('modalApply').addEventListener('click', function () {
+    var ch = document.getElementById('modalCh').value;
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    var camName = document.getElementById('modalCamName').value.trim();
+    if (camName) setCameraName(ch, camName);
+    var lat = parseFloat(document.getElementById('modalLat').value);
+    var lng = parseFloat(document.getElementById('modalLng').value);
+    if (tile && !isNaN(lat) && !isNaN(lng)) {
+      tile.dataset.lat = String(lat);
+      tile.dataset.lng = String(lng);
+      var labelSpan = tile.querySelector('.cam-label span:first-child');
+      if (tile.dataset.dynamic === '1' && labelSpan) {
+        var lab = (labelSpan.textContent || (ch + ' · Camera')).trim();
+        persistExtraTile(ch, lab, lat, lng);
+      }
+    }
+    refreshMapMarkers();
+    var mode = document.getElementById('modalMode').value;
+    var store = loadStore();
+    if (mode === 'camera' && ch === 'CH-01') {
+      store[ch] = { mode: 'camera' };
+      saveStore(store);
+      connectChannel(ch, store[ch]);
+    } else {
+      var fullUrl = document.getElementById('modalFullUrl').value.trim();
+      var ip = document.getElementById('modalIp').value.trim();
+      var port = document.getElementById('modalPort').value.trim();
+      var path = document.getElementById('modalPath').value.trim();
+      var url = buildUrl(fullUrl, ip, port, path) || fullUrl;
+      if (!url && ch !== 'CH-01') url = tile.dataset.defaultSrc || BRAND_FEED;
+      if (isBrandFeedUrl(url)) {
+        store[ch] = { mode: 'brand', url: BRAND_FEED };
+      } else {
+        store[ch] = { mode: 'url', url: url, fullUrl: fullUrl, ip: ip, port: port, path: path };
+      }
+      saveStore(store);
+      connectChannel(ch, store[ch]);
+    }
+    closeModal('camModal');
+  });
+
+  document.getElementById('btnAddTile').addEventListener('click', function () {
+    openModal('addTileModal');
+  });
+  document.getElementById('addTileCancel').addEventListener('click', function () {
+    closeModal('addTileModal');
+  });
+  document.getElementById('addTileConfirm').addEventListener('click', function () {
+    var label = document.getElementById('addLabel').value.trim() || 'New camera';
+    var lat = parseFloat(document.getElementById('addLat').value) || -26.52;
+    var lng = parseFloat(document.getElementById('addLng').value) || 31.35;
+    var ch = nextChannelId();
+    createDynamicTile(ch, label, lat, lng);
+    persistExtraTile(ch, label, lat, lng);
+    refreshMapMarkers();
+    var url = document.getElementById('addUrl').value.trim();
+    var store = loadStore();
+    if (url) {
+      store[ch] = { mode: 'url', url: url, fullUrl: url };
+    } else {
+      store[ch] = { mode: 'brand', url: BRAND_FEED };
+    }
+    saveStore(store);
+    connectChannel(ch, store[ch]);
+    closeModal('addTileModal');
+    document.getElementById('addLabel').value = '';
+    document.getElementById('addUrl').value = '';
+    logLine(ch + ' added — ' + label);
+    addTimeline('Matrix', ch + ' added: ' + label);
+  });
+
+  document.getElementById('centerMap').addEventListener('click', function () {
+    if (!map) return;
+    var bounds = [];
+    document.querySelectorAll('.cam-tile[data-lat]').forEach(function (t) {
+      bounds.push([parseFloat(t.dataset.lat), parseFloat(t.dataset.lng)]);
+    });
+    if (bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 9 });
+  });
+  document.getElementById('editAtmRoi').addEventListener('click', function () {
+    openRoiModal(selectedChannelId());
+  });
+  document.getElementById('roiClose').addEventListener('click', function () {
+    closeRoiModal();
+  });
+  document.getElementById('roiModal').addEventListener('click', function (ev) {
+    if (ev.target === this) closeRoiModal();
+  });
+  document.getElementById('camModal').addEventListener('click', function (ev) {
+    if (ev.target === this) closeModal('camModal');
+  });
+  document.getElementById('addTileModal').addEventListener('click', function (ev) {
+    if (ev.target === this) closeModal('addTileModal');
+  });
+  document.getElementById('roiReset').addEventListener('click', function () {
+    if (!roiEditor.ch) return;
+    roiEditor.rect = defaultAtmRoi().slice();
+    drawRoiEditorCanvas();
+  });
+  document.getElementById('roiSave').addEventListener('click', function () {
+    if (!roiEditor.ch || !roiEditor.rect) return;
+    setAtmRoi(roiEditor.ch, roiEditor.rect.slice());
+    closeRoiModal();
+    logLine('ATM ROI saved for ' + roiEditor.ch);
+    addTimeline('Config', 'ATM ROI updated for ' + roiEditor.ch);
+  });
+  (function setupRoiPointer() {
+    var c = document.getElementById('roiCanvas');
+    function getPos(ev) {
+      var r = c.getBoundingClientRect();
+      var x = ev.clientX - r.left;
+      var y = ev.clientY - r.top;
+      return { x: Math.max(0, Math.min(r.width, x)), y: Math.max(0, Math.min(r.height, y)) };
+    }
+    c.addEventListener('pointerdown', function (ev) {
+      if (!roiEditor.open) return;
+      c.setPointerCapture(ev.pointerId);
+      var p = getPos(ev);
+      roiEditor.drag = true;
+      roiEditor.sx = p.x;
+      roiEditor.sy = p.y;
+      roiEditor.rect = normRectFromPixels(p.x, p.y, p.x + 1, p.y + 1, c.width, c.height);
+      drawRoiEditorCanvas();
+    });
+    c.addEventListener('pointermove', function (ev) {
+      if (!roiEditor.open || !roiEditor.drag) return;
+      var p = getPos(ev);
+      roiEditor.rect = normRectFromPixels(roiEditor.sx, roiEditor.sy, p.x, p.y, c.width, c.height);
+      drawRoiEditorCanvas();
+    });
+    function endDrag() { roiEditor.drag = false; }
+    c.addEventListener('pointerup', endDrag);
+    c.addEventListener('pointercancel', endDrag);
+  })();
+
+  document.querySelectorAll('.toggle').forEach(function (t) {
+    t.setAttribute('role', 'switch');
+    t.setAttribute('tabindex', '0');
+    t.setAttribute('aria-checked', t.classList.contains('on') ? 'true' : 'false');
+    function flip() {
+      var key = t.getAttribute('data-key');
+      t.classList.toggle('on');
+      rules[key] = t.classList.contains('on');
+      t.setAttribute('aria-checked', rules[key] ? 'true' : 'false');
+      logLine('Rule ' + key + ' → ' + (rules[key] ? 'ON' : 'OFF'));
+    }
+    t.addEventListener('click', flip);
+    t.addEventListener('keydown', function (e) {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); }
+    });
+  });
+
+  document.getElementById('minConf').addEventListener('input', function () {
+    minConfidence = parseFloat(this.value);
+    document.getElementById('minConfVal').textContent = minConfidence.toFixed(2);
+    if (mpDetector) {
+      mpDetector.setOptions({ scoreThreshold: minConfidence }).catch(function () {});
+    }
+  });
+  document.getElementById('seqInfer').addEventListener('change', function () {
+    useSequentialInfer = this.checked;
+    logLine('Sequential infer: ' + (useSequentialInfer ? 'ON' : 'OFF'));
+  });
+  document.getElementById('aiQuality').addEventListener('change', async function () {
+    if (running) {
+      alert('Turn AI OFF, then change model, then AI ON again (avoids double loop).');
+      return;
+    }
+    model = null;
+    mpDetector = null;
+    await loadModel();
+  });
+
+  document.getElementById('startAI').addEventListener('click', async function () {
+    if (!model && !mpDetector) await loadModel();
+    running = true;
+    document.getElementById('npuChip').classList.remove('warn');
+    logLine('AI ON — concurrent on every live feed');
+    detectLoop();
+  });
+  document.getElementById('stopAI').addEventListener('click', function () {
+    running = false;
+    document.querySelectorAll('.ai-canvas').forEach(function (c) {
+      var ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+    });
+    document.getElementById('npuLoad').textContent = 'Idle';
+    logLine('AI OFF');
+  });
+
+  document.getElementById('simulateAlert').addEventListener('click', function () {
+    addAlert('ATM tampering', 'CH-02', 'atm', -26.4969, 31.3756, 'CH-02');
+    setSelectedTile(document.getElementById('tile02')); bumpEvent();
+  });
+  document.getElementById('simFire').addEventListener('click', function () {
+    addAlert('Fire / smoke', 'CH-04', 'fire', -26.8922, 31.3244, 'CH-04');
+    setSelectedTile(document.getElementById('tile04')); bumpEvent();
+  });
+  document.getElementById('simCrowd').addEventListener('click', function () {
+    addAlert('Crowd / incident', 'CH-03', 'person', -26.4083, 31.2386, 'CH-03');
+    setSelectedTile(document.getElementById('tile03')); bumpEvent();
+  });
+
+  function dispatchLine(unit) {
+    var g = lastIncidentLatLng ? lastIncidentLatLng[0].toFixed(5) + ', ' + lastIncidentLatLng[1].toFixed(5) : selGpsEl.textContent;
+    logLine('DISPATCH ' + unit + ' → ' + g);
+    addTimeline('Dispatch', unit + ' → ' + g);
+  }
+  document.getElementById('dispatchPolice').addEventListener('click', function () { dispatchLine('Police'); });
+  document.getElementById('dispatchFire').addEventListener('click', function () { dispatchLine('Fire'); });
+  document.getElementById('dispatchMed').addEventListener('click', function () { dispatchLine('EMS'); });
+
+  document.getElementById('switchCam').addEventListener('click', function () {
+    useRearCamera = !useRearCamera;
+    var store = loadStore();
+    if (store['CH-01'] && store['CH-01'].mode === 'camera') connectChannel('CH-01', { mode: 'camera' });
+    logLine('Camera facing switched');
+  });
+
+  var locatorObjectUrl = null;
+  function syncLocatorOverlaySize() {
+    var img = document.getElementById('locatorImg');
+    var wrap = document.getElementById('locatorPreviewWrap');
+    var c = document.getElementById('locatorCanvas');
+    if (!img || !wrap || !c || !img.clientWidth || !img.clientHeight) return;
+    // Make wrapper exactly image-sized so canvas aligns perfectly.
+    wrap.style.width = img.clientWidth + 'px';
+    wrap.style.height = img.clientHeight + 'px';
+    c.width = img.clientWidth;
+    c.height = img.clientHeight;
+    c.style.width = img.clientWidth + 'px';
+    c.style.height = img.clientHeight + 'px';
+    c.style.left = '0px';
+    c.style.top = '0px';
+  }
+  document.getElementById('locatorFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f || !f.type.match(/^image\//)) return;
+    if (locatorObjectUrl) URL.revokeObjectURL(locatorObjectUrl);
+    locatorObjectUrl = URL.createObjectURL(f);
+    var img = document.getElementById('locatorImg');
+    var wrap = document.getElementById('locatorPreviewWrap');
+    var det = document.getElementById('locatorDetections');
+    det.textContent = '';
+    img.onload = function () {
+      wrap.style.display = 'block';
+      requestAnimationFrame(function () {
+        syncLocatorOverlaySize();
+        var c = document.getElementById('locatorCanvas');
+        c.getContext('2d').clearRect(0, 0, c.width, c.height);
+      });
+    };
+    img.src = locatorObjectUrl;
+    logLine('Locator image: ' + f.name + ' (' + Math.round(f.size / 1024) + ' KB)');
+    addTimeline('Locator', 'Reference image uploaded: ' + f.name);
+  });
+  document.getElementById('locatorClearImg').addEventListener('click', function () {
+    document.getElementById('locatorFile').value = '';
+    if (locatorObjectUrl) URL.revokeObjectURL(locatorObjectUrl);
+    locatorObjectUrl = null;
+    document.getElementById('locatorPreviewWrap').style.display = 'none';
+    document.getElementById('locatorPreviewWrap').style.width = '';
+    document.getElementById('locatorPreviewWrap').style.height = '';
+    document.getElementById('locatorImg').removeAttribute('src');
+    document.getElementById('locatorDetections').textContent = '';
+    logLine('Locator image cleared');
+  });
+
+  document.getElementById('locatorRun').addEventListener('click', async function () {
+    var q = document.getElementById('locatorInput').value.trim();
+    var img = document.getElementById('locatorImg');
+    var hasImg = img.src && img.complete && img.naturalWidth > 0;
+    if (!q && !hasImg) {
+      alert('Enter a search target and/or upload a reference image.');
+      return;
+    }
+    var summary = q || '(image only)';
+    if (hasImg) summary += ' + image';
+    addAlert('Locator', summary, null, -26.4969, 31.3756, 'CH-02');
+    bumpEvent();
+    addTimeline('Locator', 'Task queued: ' + summary);
+
+    if (hasImg && (model || mpDetector)) {
+      try {
+        var predictions;
+        if (mpDetector) {
+          await mpDetector.setOptions({ runningMode: 'IMAGE' });
+          predictions = normalizeMpDetections(mpDetector.detect(img));
+          await mpDetector.setOptions({ runningMode: 'VIDEO' });
+        } else {
+          predictions = await model.detect(img, 20, minConfidence);
+        }
+        var lines = predictions.map(function (p) {
+          return p.class + ' ' + (p.score * 100).toFixed(0) + '%';
+        });
+        document.getElementById('locatorDetections').textContent = lines.length ? lines.join('\n') : 'No objects above confidence.';
+        var c = document.getElementById('locatorCanvas');
+        syncLocatorOverlaySize();
+        var ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+        var sx = c.width / img.naturalWidth;
+        var sy = c.height / img.naturalHeight;
+        predictions.forEach(function (p) {
+          var x = p.bbox[0] * sx, y = p.bbox[1] * sy, w = p.bbox[2] * sx, h = p.bbox[3] * sy;
+          ctx.strokeStyle = colorForClass(p.class);
+          ctx.lineWidth = Math.max(2, c.width / 120);
+          ctx.strokeRect(x, y, w, h);
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          ctx.fillRect(x, Math.max(0, y - 16), Math.min(c.width - x, 100), 16);
+          ctx.fillStyle = colorForClass(p.class);
+          ctx.font = '11px system-ui';
+          ctx.fillText(p.class + ' ' + (p.score * 100).toFixed(0) + '%', x + 3, y - 3);
+        });
+        logLine('Locator AI: ' + lines.length + ' detection(s) on upload');
+      } catch (e) {
+        document.getElementById('locatorDetections').textContent = 'AI error: ' + e.message;
+        logLine('Locator AI error: ' + e.message);
+      }
+    } else if (hasImg && !model && !mpDetector) {
+      document.getElementById('locatorDetections').textContent = 'Turn AI ON once to analyze upload (loads model).';
+    }
+  });
+
+  logLine('Smart City Traffic VMS — CH-02–06 branded intersection feed · CH-01 device camera');
+  loadBrandImage().catch(function () {});
+  initMap();
+  loadExtraTilesFromStorage();
+  applySavedCameraNames();
+  refreshMapMarkers();
+  updateChTotal();
+  initAllFromStorage();
+  setTimeout(resizeAllCanvases, 800);
+})();
+  </script>
+  <script>
+    (function(){
+      var btn = document.getElementById('btnResetCount');
+      if (btn) btn.addEventListener('click', function(){
+        try {
+          OC_CLASSES.forEach(function(k){ objCount.sum[k]=0; });
+          Object.keys(objCount.chPrev).forEach(function(chk){
+            OC_CLASSES.forEach(function(k){ objCount.chPrev[chk][k]=0; });
+          });
+          renderObjCount();
+        } catch(e){}
+      });
+    })();
+  </script>
+</body>
+</html>
