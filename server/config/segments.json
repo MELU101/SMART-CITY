@@ -1,0 +1,65 @@
+[
+  {
+    "id": "MR3-MB-MZ",
+    "name": "MR3 Mbabane → Manzini",
+    "from": [-26.3054, 31.1367],
+    "to": [-26.4989, 31.3667],
+    "capacity_vph": 1400,
+    "free_flow_kmh": 100,
+    "cameras": ["CH-01", "CH-03"]
+  },
+  {
+    "id": "MR3-MZ-BG",
+    "name": "MR3 Manzini → Big Bend",
+    "from": [-26.4989, 31.3667],
+    "to": [-26.8189, 31.9333],
+    "capacity_vph": 1100,
+    "free_flow_kmh": 90,
+    "cameras": ["CH-02"]
+  },
+  {
+    "id": "MR1-MB-PG",
+    "name": "MR1 Mbabane → Piggs Peak",
+    "from": [-26.3054, 31.1367],
+    "to": [-25.9639, 31.2472],
+    "capacity_vph": 900,
+    "free_flow_kmh": 70,
+    "cameras": ["CH-01"]
+  },
+  {
+    "id": "MR8-MZ-LM",
+    "name": "MR8 Manzini → Lomahasha",
+    "from": [-26.4989, 31.3667],
+    "to": [-25.9789, 31.5167],
+    "capacity_vph": 950,
+    "free_flow_kmh": 80,
+    "cameras": ["CH-02"]
+  },
+  {
+    "id": "MR9-EZ-MB",
+    "name": "MR9 Ezulwini → Mbabane",
+    "from": [-26.3044, 31.0931],
+    "to": [-26.3054, 31.1367],
+    "capacity_vph": 1200,
+    "free_flow_kmh": 60,
+    "cameras": ["CH-03"]
+  },
+  {
+    "id": "MB-CBD",
+    "name": "Mbabane CBD ring",
+    "from": [-26.3054, 31.1367],
+    "to": [-26.3258, 31.1448],
+    "capacity_vph": 800,
+    "free_flow_kmh": 40,
+    "cameras": ["CH-01"]
+  },
+  {
+    "id": "MZ-CBD",
+    "name": "Manzini CBD arterial",
+    "from": [-26.4989, 31.3667],
+    "to": [-26.5100, 31.3800],
+    "capacity_vph": 850,
+    "free_flow_kmh": 40,
+    "cameras": ["CH-02"]
+  }
+]

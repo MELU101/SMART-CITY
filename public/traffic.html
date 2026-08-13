@@ -22,11 +22,17 @@
       --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
+      height: 100%;
       margin: 0;
+      overflow: hidden;
+    }
+    body {
       font-family: var(--font);
       background: var(--bg);
       color: var(--text);
+      display: flex;
+      flex-direction: column;
       min-height: 100vh;
       font-size: 14px;
     }
@@ -34,21 +40,231 @@
     /* Top bar — DEEPX-like: product + system health */
     .topbar {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 12px 20px;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 18px;
       background: linear-gradient(180deg, #0d1218 0%, #0a0e14 100%);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 100;
+      flex-shrink: 0;
+    }
+    .top-actions {
+      display: none;
+    }
+    .top-actions .btn,
+    .top-actions .pill {
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 44px;
+    }
+    .top-actions .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .top-actions .btn.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #001018;
+    }
+    .top-actions .btn:hover,
+    .top-actions .pill:hover {
+      filter: brightness(1.05);
+    }
+    .brand-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 14px;
+      min-width: 0;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.65fr 0.9fr;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1800px;
+      margin: 0 auto;
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
+      height: calc(100vh - 72px);
+      width: 100%;
+      box-sizing: border-box;
+    }
+    /* Map opens inside Display View — keep control room + sidebar visible */
+    .layout.map-view {
+      overflow: hidden;
+    }
+    .layout.map-view .display-stage > .cam-grid,
+    .layout.map-view .display-stage > .toolbar,
+    .layout.map-view .display-stage > .status-bar {
+      display: none !important;
+    }
+    .layout.map-view .display-stage > .map-panel {
+      display: flex !important;
+      flex: 1 1 auto;
+      flex-direction: column;
+      position: relative;
+      min-height: 360px;
+      height: calc(100vh - 240px);
+      margin: 0;
+      padding: 0;
+      background: rgba(10, 14, 20, 0.98);
+    }
+    .layout.map-view .display-stage > .map-panel #map {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 280px;
+    }
+    .layout.map-view .map-panel .gps-bar {
+      position: relative;
+      z-index: 10;
+    }
+    .layout > * {
+      min-width: 0;
+    }
+    .main-col,
+    .side-col {
+      overflow: auto;
+      max-height: 100%;
+      padding-right: 6px;
+    }
+    .control-cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 10px 12px 2px;
+    }
+    .control-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      text-align: left;
+      padding: 10px 12px;
+      min-height: 70px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: linear-gradient(160deg, #141c26 0%, #0f1419 100%);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+      font: inherit;
+    }
+    .control-card:hover {
+      border-color: rgba(0, 200, 255, 0.45);
+      transform: translateY(-1px);
+    }
+    .control-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(160deg, rgba(0, 200, 255, 0.16) 0%, #121820 100%);
+    }
+    .control-card-kicker {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .control-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .control-card-meta {
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .control-card.ai-off .control-card-meta { color: var(--warn); }
+    .control-card.map-card.active {
+      border-color: rgba(46, 213, 115, 0.55);
+      background: linear-gradient(160deg, rgba(46, 213, 115, 0.14) 0%, #121820 100%);
+    }
+    .control-card.map-card.active .control-card-meta { color: var(--ok); }
+    .display-map-link {
+      font-weight: 400;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+    }
+    .display-map-link:hover { color: #7ae0ff; }
+    .display-view-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1 1 auto;
+      margin-top: 0;
+    }
+    .display-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      min-height: 0;
+      flex: 1 1 auto;
+    }
+    .toolbar-slim {
+      gap: 8px;
+      padding: 8px 10px;
+    }
+    .sr-only {
+      position: absolute !important;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (max-width: 900px) {
+      .control-cards { grid-template-columns: 1fr 1fr; }
+      html, body { overflow: auto; }
+      .layout { height: auto; overflow: visible; }
+    }
+    .main-col::-webkit-scrollbar,
+    .side-col::-webkit-scrollbar,
+    .timeline::-webkit-scrollbar,
+    .log::-webkit-scrollbar,
+    .locator-detections::-webkit-scrollbar {
+      width: 0;
+      height: 0;
+    }
+    .main-col,
+    .side-col,
+    .timeline,
+    .log,
+    .locator-detections {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    @media (min-width: 1100px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr) 320px;
+        grid-template-rows: auto 1fr;
+      }
+      .layout .main-col { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+      .layout .side-col { grid-column: 2; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
     }
     .brand-mark {
       width: 36px;
@@ -104,25 +320,30 @@
     .layout {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 14px;
-      padding: 14px;
-      max-width: 1600px;
+      gap: 18px;
+      padding: 18px;
+      max-width: 1700px;
       margin: 0 auto;
+      min-width: 0;
+    }
+    .layout > * {
+      min-width: 0;
     }
     @media (min-width: 1100px) {
       .layout {
-        grid-template-columns: 1fr 320px;
+        grid-template-columns: minmax(0, 1fr) 420px;
         grid-template-rows: auto 1fr;
       }
-      .layout .main-col { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; gap: 14px; }
-      .layout .side-col { grid-column: 2; display: flex; flex-direction: column; gap: 14px; }
+      .layout .main-col { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+      .layout .side-col { grid-column: 2; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
     }
 
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 14px;
       overflow: hidden;
+      min-width: 0;
     }
     .panel-h {
       padding: 10px 14px;
@@ -138,19 +359,19 @@
       justify-content: space-between;
     }
 
-    /* Analytics row — DXHub-style dashboard */
+    /* Analytics row */
     .metrics {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 10px;
-      padding: 14px;
-      background: var(--bg);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 8px 12px 12px;
+      background: transparent;
     }
     .metric {
       background: var(--panel2);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 12px;
+      padding: 8px 10px;
     }
     .metric label {
       font-size: 10px;
@@ -159,30 +380,36 @@
       color: var(--muted);
     }
     .metric .val {
-      font-size: 22px;
+      font-size: 18px;
       font-weight: 700;
       color: var(--accent);
-      margin-top: 4px;
+      margin-top: 2px;
     }
     .metric .val.small { font-size: 14px; color: var(--text); }
 
     /* Multi-camera grid — VMS feel */
     .cam-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
       padding: 10px;
       background: #080b0f;
+      min-height: 0;
+      flex: 1 1 auto;
     }
-    @media (min-width: 900px) {
-      .cam-grid { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 1100px) {
+      .cam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 700px) {
+      .cam-grid { grid-template-columns: 1fr; }
     }
     .cam-tile {
       position: relative;
-      aspect-ratio: 16/10;
+      aspect-ratio: 16/9;
+      min-height: 140px;
       background: #05070a;
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 12px;
       overflow: hidden;
     }
     .cam-tile.live { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim); }
@@ -217,6 +444,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      display: block;
     }
     .cam-tile .placeholder {
       position: absolute;
@@ -233,13 +461,20 @@
         #0d1015 8px,
         #0d1015 16px
       );
+      z-index: 3;
+    }
+    .cam-tile video {
+      z-index: 1;
+    }
+    .cam-tile canvas {
+      z-index: 2;
     }
 
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      padding: 10px 14px;
+      gap: 10px;
+      padding: 12px 14px;
       border-top: 1px solid var(--border);
       background: var(--panel2);
     }
@@ -348,6 +583,26 @@
       font-size: 12px;
     }
     .alert-box .meta { font-size: 10px; color: var(--muted); margin-top: 6px; }
+    .alert-box.level-yellow {
+      border-left-color: #ffd93d;
+      background: rgba(255, 217, 61, 0.08);
+    }
+    .alert-box.level-orange {
+      border-left-color: #ffa502;
+      background: rgba(255, 165, 2, 0.08);
+    }
+    .alert-box.level-red {
+      border-left-color: var(--danger);
+      background: rgba(255, 71, 87, 0.08);
+    }
+    .alert-box.level-green {
+      border-left-color: #2ed573;
+      background: rgba(46, 213, 115, 0.08);
+    }
+    .alert-box.level-info {
+      border-left-color: var(--accent);
+      background: rgba(0, 200, 255, 0.06);
+    }
 
     .log {
       font-family: ui-monospace, monospace;
@@ -440,14 +695,116 @@
     .lg.bike { background: #2ed573; }
 
     /* Map + GPS */
-    .map-panel { min-height: 280px; }
+    .map-panel { display: none; min-height: 0; overflow: hidden; }
     #map {
-      height: 320px;
+      flex: 1 1 auto;
+      height: 420px;
       width: 100%;
       background: #080b0f;
       z-index: 1;
+      min-height: 280px;
     }
+    .car-track-marker {
+      background: #ffa502;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(255, 165, 2, 0.7);
+    }
+    .leaflet-tooltip.car-type-tip {
+      background: rgba(4, 8, 12, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e6edf3;
+      font: 700 9px/1.2 var(--font);
+      letter-spacing: 0.06em;
+      padding: 2px 5px;
+      border-radius: 3px;
+      box-shadow: none;
+    }
+    .leaflet-tooltip.car-type-tip::before { display: none; }
+    .leaflet-tooltip.car-type-truck { color: #ff6b81; }
+    .leaflet-tooltip.car-type-bus { color: #ffd93d; }
+    .leaflet-tooltip.car-type-car { color: #ffa502; }
+    .leaflet-tooltip.car-type-motorcycle,
+    .leaflet-tooltip.car-type-motorbike { color: #2ed573; }
+    .leaflet-tooltip.car-type-bicycle { color: #00e5b0; }
+    .leaflet-tooltip.car-type-live { color: #00c8ff; }
     .leaflet-container { font-family: var(--font); background: #0a0e14; }
+
+    /* TMC camera / incident map badges */
+    .cam-map-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 2px solid #00c8ff;
+      background: rgba(8, 14, 22, 0.92);
+      color: #e6edf3;
+      font: 700 9px/1 ui-monospace, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.5), 0 4px 12px rgba(0,0,0,0.45);
+      position: relative;
+    }
+    .cam-map-badge .cam-map-id { letter-spacing: 0.02em; }
+    .cam-map-badge .cam-map-led {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #7a8b9a; margin-top: 2px;
+      box-shadow: 0 0 6px transparent;
+    }
+    .cam-map-badge.live { border-color: #2ed573; }
+    .cam-map-badge.live .cam-map-led { background: #2ed573; box-shadow: 0 0 8px #2ed573; }
+    .cam-map-badge.offline { border-color: #7a8b9a; opacity: 0.85; }
+    .incident-map-badge {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 2px solid #fff;
+      display: flex; align-items: center; justify-content: center;
+      font: 700 11px/1 sans-serif; color: #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.55);
+    }
+    .incident-map-badge.accident,
+    .incident-map-badge.collision_audio { background: #ff4757; }
+    .incident-map-badge.fire { background: #ff6b35; }
+    .incident-map-badge.congestion { background: #ffa502; }
+    .incident-map-badge.person { background: #00c8ff; }
+    .incident-map-badge.other { background: #7a8b9a; }
+    .map-ops-hint {
+      font-size: 10px; color: var(--muted); margin-left: 8px;
+    }
+    .alert-box[data-alert-id] { cursor: pointer; }
+    .alert-box.alert-flash {
+      outline: 1px solid var(--accent);
+      background: rgba(0, 200, 255, 0.08);
+    }
+
+    .panel, .card-body, .timeline, .cam-grid, .map-panel, .toolbar {
+      min-width: 0;
+    }
+    .panel {
+      overflow: visible;
+    }
+    .card-body#alerts {
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .timeline {
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .log {
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .locator-detections {
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .cam-grid { min-height: 0; }
+    .cam-tile { min-height: 0; }
+    .card-body { min-width: 0; }
     .gps-bar {
       display: flex;
       flex-wrap: wrap;
@@ -492,6 +849,47 @@
       cursor: pointer;
     }
     .cam-tile .btn-cfg:hover { background: var(--accent-dim); }
+    .cam-tile .btn-expand {
+      position: absolute;
+      top: 6px;
+      right: 88px;
+      z-index: 4;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      border: 1px solid var(--accent);
+      background: rgba(0,0,0,0.85);
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .cam-tile .btn-expand:hover { background: var(--accent-dim); }
+    .cam-tile .btn-expand svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .cam-tile.maximized .btn-expand { right: 88px; }
+    .cam-grid.single-view {
+      grid-template-columns: 1fr !important;
+      min-height: calc(100vh - 280px);
+    }
+    .cam-grid.single-view .cam-tile:not(.maximized) {
+      display: none !important;
+    }
+    .cam-grid.single-view .cam-tile.maximized {
+      aspect-ratio: auto;
+      min-height: calc(100vh - 300px);
+      height: calc(100vh - 300px);
+      max-height: none;
+    }
     .cam-tile .btn-remove {
       position: absolute;
       bottom: 28px;
@@ -506,7 +904,7 @@
       cursor: pointer;
     }
     .cam-tile .btn-remove:hover { background: rgba(255,71,87,0.2); }
-    .cam-label { padding-right: 72px; }
+    .cam-label { padding-right: 120px; }
 
     /* Modal */
     .modal-backdrop {
@@ -612,60 +1010,89 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">TC</div>
-      <div>
-        <h1>Smart City — Traffic Intelligence VMS</h1>
-        <div class="sub">Traffic control module · Edge AI · Congestion · Signals · Accidents · ANPR (prototype)</div>
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-mark">TC</div>
+        <div>
+          <h1>Smart City — Traffic Intelligence</h1>
+          <div class="sub">Control room · Edge AI · Live cameras · Map</div>
+        </div>
       </div>
-    </div>
-    <div class="health-chips">
-      <div class="chip"><span class="dot"></span><span>Edge <strong id="edgeStatus">Online</strong></span></div>
-      <div class="chip"><span>Channels <strong id="chLive">0</strong> / <strong id="chTotal">6</strong></span></div>
-      <button type="button" class="btn primary" id="btnAddTile" style="font-size:11px;">+ Add camera tile</button>
-      <div class="chip"><span>Latency <strong id="latency">—</strong> ms</span></div>
-      <div class="chip warn" id="npuChip" title="Prototype: simulates edge NPU load"><span class="dot"></span><span>AI <strong id="npuLoad">Idle</strong></span></div>
-      <button type="button" class="btn" id="switchCam">Switch camera</button>
+      <div class="health-chips">
+        <button type="button" class="btn" id="btnShowMap">MAP</button>
+        <div class="chip"><span class="dot"></span><span>Edge <strong id="edgeStatus">Online</strong></span></div>
+        <div class="chip"><span>Channels <strong id="chLive">0</strong> / <strong id="chTotal">3</strong></span></div>
+        <div class="chip"><span>Latency <strong id="latency">—</strong> ms</span></div>
+        <div class="chip warn" id="npuChip" title="AI load"><span class="dot"></span><span>AI <strong id="npuLoad">Idle</strong></span></div>
+        <div class="chip" title="Python YOLOv11 inference"><span id="yoloStatusChip" style="color:var(--muted);">YOLOv11 · checking…</span></div>
+        <button type="button" class="btn" id="switchCam">Switch camera</button>
+      </div>
     </div>
   </header>
 
   <div class="layout">
     <div class="main-col">
-      <!-- Metrics — DXHub-style analytics strip -->
-      <div class="panel">
-        <div class="panel-h">Traffic intelligence · Control room</div>
-        <div class="metrics">
+      <div class="panel" id="controlRoom">
+        <div class="panel-h">Control room</div>
+        <div class="control-cards">
+          <button type="button" class="control-card active" id="topAiToggle" title="Toggle AI interface">
+            <span class="control-card-kicker">Edge AI</span>
+            <span class="control-card-title">AI Interface</span>
+            <span class="control-card-meta" id="aiCardStatus">ON — scanning roads</span>
+          </button>
+          <button type="button" class="control-card" id="btnScrollAlerts" title="Jump to live alerts">
+            <span class="control-card-kicker">Incidents</span>
+            <span class="control-card-title">Alerts</span>
+            <span class="control-card-meta" id="alertsCardMeta">Open live queue</span>
+          </button>
+          <button type="button" class="control-card" id="btnAddTile" title="Add a camera tile">
+            <span class="control-card-kicker">Matrix</span>
+            <span class="control-card-title">Add Camera</span>
+            <span class="control-card-meta">Register new feed</span>
+          </button>
+          <button type="button" class="control-card map-card" id="btnMapCard" title="Open Traffic Operations Map">
+            <span class="control-card-kicker">Geography</span>
+            <span class="control-card-title">Ops Map</span>
+            <span class="control-card-meta" id="mapCardStatus">Tap to open map</span>
+          </button>
+        </div>
+        <div id="metrics" class="metrics">
           <div class="metric">
-            <label>Vehicles detected</label>
+            <label>Vehicles</label>
             <div class="val" id="mEvents">0</div>
           </div>
           <div class="metric">
-            <label>Active incidents</label>
+            <label>Incidents</label>
             <div class="val" id="mAlerts">0</div>
           </div>
           <div class="metric">
-            <label>Detection FPS</label>
+            <label>FPS</label>
             <div class="val small" id="perf">—</div>
           </div>
           <div class="metric">
-            <label>AI quality</label>
-            <div class="val small" id="modelPill" style="font-size:11px;">COCO-SSD</div>
-          </div>
-          <div class="metric">
-            <label>Live intersections</label>
+            <label>Live cams</label>
             <div class="val small" id="aiChCount" style="font-size:14px;color:var(--ok);">0 live</div>
           </div>
         </div>
+        <span id="modelPill" class="sr-only">COCO-SSD</span>
+        <span id="ocVehNow" class="sr-only">0</span>
+        <span id="ocVehSum" class="sr-only">0</span>
+        <div id="objCountGrid" class="sr-only" aria-hidden="true">
+          <div data-oc="vehicle"><b class="oc-now">0</b><b class="oc-sum">0</b></div>
+        </div>
       </div>
 
-      <!-- Multi-camera VMS grid -->
-      <div class="panel" style="margin-top:0;">
+      <div class="panel display-view-panel">
         <div class="panel-h">
-          <span>Camera matrix</span>
-          <span style="font-weight:400;color:var(--muted);"><strong>+ Add camera tile</strong> (header) · Configure = IP/URL · Remove only on added tiles</span>
+          <span id="displayViewTitle">Display view</span>
+          <button type="button" class="display-map-link" id="btnDisplayMapLink" title="Open Traffic Operations Map">Cameras or national map — open map</button>
         </div>
+        <div class="display-stage" id="displayStage">
         <div class="cam-grid" id="camGrid">
-          <div class="cam-tile live selectable selected" id="tileLive" data-ch="CH-01" data-lat="-26.3258" data-lng="31.1448" data-default-src="">
+          <div class="cam-tile live selectable selected" id="tileLive" data-ch="CH-01" data-lat="-26.3258" data-lng="31.1448" data-segment="MR3-MB-MZ" data-default-src="">
+            <button type="button" class="btn-expand" data-expand="CH-01" title="Maximize camera" aria-label="Maximize camera">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>
+            </button>
             <button type="button" class="btn-cfg" data-cfg="CH-01" title="Set IP or URL">Configure</button>
             <div class="cam-label"><span>CH-01 · Mbabane CBD</span><span class="status-led off" id="led01"></span></div>
             <video class="stream-vid" id="video" data-ch="CH-01" autoplay playsinline muted></video>
@@ -673,7 +1100,10 @@
             <div class="placeholder stream-fail" id="fail01" style="display:none;">No feed — Configure URL or allow camera</div>
             <div class="gps-pill ip-pill" data-ip="CH-01">Camera / URL not set</div>
           </div>
-          <div class="cam-tile selectable" id="tile02" data-ch="CH-02" data-lat="-26.4969" data-lng="31.3756" data-default-src="__brand_feed__">
+          <div class="cam-tile selectable" id="tile02" data-ch="CH-02" data-lat="-26.4969" data-lng="31.3756" data-segment="MR3-MZ-BG" data-default-src="__brand_feed__">
+            <button type="button" class="btn-expand" data-expand="CH-02" title="Maximize camera" aria-label="Maximize camera">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>
+            </button>
             <button type="button" class="btn-cfg" data-cfg="CH-02">Configure</button>
             <div class="cam-label"><span>CH-02 · Manzini Mall</span><span class="status-led off" id="led02"></span></div>
             <video class="stream-vid" data-ch="CH-02" autoplay muted loop playsinline></video>
@@ -681,7 +1111,10 @@
             <div class="placeholder stream-fail" style="display:none;">Stream error</div>
             <div class="gps-pill ip-pill" data-ip="CH-02">—</div>
           </div>
-          <div class="cam-tile selectable" id="tile03" data-ch="CH-03" data-lat="-26.4083" data-lng="31.2386" data-default-src="__brand_feed__">
+          <div class="cam-tile selectable" id="tile03" data-ch="CH-03" data-lat="-26.4083" data-lng="31.2386" data-segment="MR3-MB-MZ" data-default-src="__brand_feed__">
+            <button type="button" class="btn-expand" data-expand="CH-03" title="Maximize camera" aria-label="Maximize camera">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>
+            </button>
             <button type="button" class="btn-cfg" data-cfg="CH-03">Configure</button>
             <div class="cam-label"><span>CH-03 · MR3 Highway</span><span class="status-led off" id="led03"></span></div>
             <video class="stream-vid" data-ch="CH-03" autoplay muted loop playsinline></video>
@@ -689,35 +1122,12 @@
             <div class="placeholder stream-fail" style="display:none;">Stream error</div>
             <div class="gps-pill ip-pill" data-ip="CH-03">—</div>
           </div>
-          <div class="cam-tile selectable" id="tile04" data-ch="CH-04" data-lat="-26.8922" data-lng="31.3244" data-default-src="__brand_feed__">
-            <button type="button" class="btn-cfg" data-cfg="CH-04">Configure</button>
-            <div class="cam-label"><span>CH-04 · Nhlangano</span><span class="status-led off" id="led04"></span></div>
-            <video class="stream-vid" data-ch="CH-04" autoplay muted loop playsinline></video>
-            <canvas class="ai-canvas" data-ch="CH-04"></canvas>
-            <div class="placeholder stream-fail" style="display:none;">Stream error</div>
-            <div class="gps-pill ip-pill" data-ip="CH-04">—</div>
-          </div>
-          <div class="cam-tile selectable" id="tile05" data-ch="CH-05" data-lat="-25.9789" data-lng="31.5167" data-default-src="__brand_feed__">
-            <button type="button" class="btn-cfg" data-cfg="CH-05">Configure</button>
-            <div class="cam-label"><span>CH-05 · Lomahasha</span><span class="status-led off" id="led05"></span></div>
-            <video class="stream-vid" data-ch="CH-05" autoplay muted loop playsinline></video>
-            <canvas class="ai-canvas" data-ch="CH-05"></canvas>
-            <div class="placeholder stream-fail" style="display:none;">Stream error</div>
-            <div class="gps-pill ip-pill" data-ip="CH-05">—</div>
-          </div>
-          <div class="cam-tile selectable" id="tile06" data-ch="CH-06" data-lat="-26.3044" data-lng="31.0931" data-default-src="__brand_feed__">
-            <button type="button" class="btn-cfg" data-cfg="CH-06">Configure</button>
-            <div class="cam-label"><span>CH-06 · Ezulwini</span><span class="status-led off" id="led06"></span></div>
-            <video class="stream-vid" data-ch="CH-06" autoplay muted loop playsinline></video>
-            <canvas class="ai-canvas" data-ch="CH-06"></canvas>
-            <div class="placeholder stream-fail" style="display:none;">Stream error</div>
-            <div class="gps-pill ip-pill" data-ip="CH-06">—</div>
-          </div>
         </div>
-        <div class="map-panel">
+        <div class="map-panel" id="nationalMapPanel">
           <div class="panel-h" style="border-top:1px solid var(--border);">
-            <span>National map · dispatch GPS</span>
-            <span style="font-weight:400;color:var(--muted);">OpenStreetMap · click tile or marker</span>
+            <span>Traffic Operations Map</span>
+            <span class="map-ops-hint">Cameras · corridors · incidents</span>
+            <span id="mapCarTrackStat" style="font-weight:600;color:var(--accent);margin-left:auto;">Tracks: 0</span>
           </div>
           <div id="map"></div>
           <div class="gps-bar">
@@ -725,107 +1135,105 @@
             <span>|</span>
             <span id="selGps">S 26.3258° E 31.1448°</span>
             <span>|</span>
-            <span><strong>Incident GPS:</strong> <span id="incidentGps">—</span></span>
+            <span><strong>Incident:</strong> <span id="incidentGps">—</span></span>
             <span>|</span>
-            <button type="button" class="btn" id="centerMap" style="padding:4px 10px;font-size:11px;">Fit all cameras</button>
-            <button type="button" class="btn" id="editAtmRoi" style="padding:4px 10px;font-size:11px;">Edit ATM ROI (selected)</button>
+            <button type="button" class="btn" id="centerMap" style="padding:4px 10px;font-size:11px;">Fit Eswatini</button>
+            <button type="button" class="btn" id="fitCameras" style="padding:4px 10px;font-size:11px;">Fit cameras</button>
+            <button type="button" class="btn" id="fitIncidents" style="padding:4px 10px;font-size:11px;">Fit incidents</button>
+            <button type="button" class="btn" id="fitCarTracks" style="padding:4px 10px;font-size:11px;">Fit tracks</button>
+            <button type="button" class="btn" id="clearCarTracks" style="padding:4px 10px;font-size:11px;">Clear tracks</button>
+            <button type="button" class="btn" id="editAtmRoi" style="padding:4px 10px;font-size:11px;display:none;">Edit ATM ROI</button>
+            <span id="audioBangStatus" style="margin-left:auto;font-size:10px;color:var(--muted);">Mic: idle</span>
           </div>
         </div>
-        <div class="toolbar">
-          <button type="button" class="btn primary" id="startAI">AI inference ON</button>
-          <button type="button" class="btn" id="stopAI">AI inference OFF</button>
+        <div class="toolbar toolbar-slim">
+          <button type="button" class="btn primary" id="startAI" style="display:none;">AI ON</button>
+          <button type="button" class="btn" id="stopAI" style="display:none;">AI OFF</button>
           <span class="ai-loading" id="aiLoading" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="aiLoadingText">Loading model…</span></span>
-          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:0 4px;">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);">
             <label for="aiQuality" style="margin:0;">Model</label>
-            <select id="aiQuality" class="btn" style="padding:6px 10px;cursor:pointer;max-width:320px;">
-              <option value="mp-lite2" selected>Recommended — MediaPipe EfficientDet-Lite2</option>
-              <option value="mp-lite0">MediaPipe EfficientDet-Lite0 (faster)</option>
-              <option value="coco-acc">Legacy — COCO-SSD + MobileNet v2</option>
-              <option value="coco-fast">Legacy — COCO-SSD Lite</option>
+            <select id="aiQuality" class="btn" style="padding:6px 10px;cursor:pointer;max-width:280px;">
+              <option value="coco-fast" selected>COCO-SSD Lite (fast · car/truck/bike)</option>
+              <option value="coco-acc">COCO-SSD MobileNet</option>
+              <option value="mp-lite0">EfficientDet-Lite0</option>
+              <option value="mp-lite2">EfficientDet-Lite2</option>
             </select>
           </span>
           <span style="display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);">
-            <label for="minConf" style="margin:0;">Min confidence</label>
-            <input type="range" id="minConf" min="0.35" max="0.85" step="0.05" value="0.5" style="width:100px;vertical-align:middle;" />
-            <span id="minConfVal" style="font-family:monospace;color:var(--accent);min-width:36px;">0.50</span>
+            <label for="minConf" style="margin:0;">Confidence</label>
+            <input type="range" id="minConf" min="0.25" max="0.85" step="0.05" value="0.4" style="width:90px;vertical-align:middle;" />
+            <span id="minConfVal" style="font-family:monospace;color:var(--accent);min-width:36px;">0.40</span>
           </span>
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
-            <input type="checkbox" id="seqInfer" /> Sequential (1 feed/frame → smoother when many cameras)
+            <input type="checkbox" id="seqInfer" checked /> Sequential
           </label>
-          <button type="button" class="btn" id="simulateAlert">Simulate: ATM tamper</button>
-          <button type="button" class="btn" id="simFire">Simulate: Fire / smoke</button>
-          <button type="button" class="btn" id="simCrowd">Simulate: Crowd / incident</button>
-          <button type="button" class="btn danger" id="dispatchPolice">Dispatch Police</button>
-          <button type="button" class="btn" id="dispatchFire">Fire rescue</button>
-          <button type="button" class="btn success" id="dispatchMed">Emergency medical</button>
+          <button type="button" class="btn" id="simulateAlert" style="display:none;">Simulate ATM</button>
+          <button type="button" class="btn" id="simFire" style="display:none;">Simulate Fire</button>
+          <button type="button" class="btn" id="simCrowd" style="display:none;">Simulate Crowd</button>
+          <button type="button" class="btn danger" id="dispatchPolice">Police</button>
+          <button type="button" class="btn" id="dispatchFire">Fire</button>
+          <button type="button" class="btn success" id="dispatchMed">EMS</button>
         </div>
         <div class="status-bar">
-          <span id="statusText">Initializing camera…</span>
+          <span id="statusText">Initializing…</span>
           <span class="pill" id="incidentId">Incident: —</span>
-          <span class="pill">Classes: person, vehicle, bicycle, motorcycle, bus, truck</span>
+        </div>
         </div>
       </div>
     </div>
 
     <div class="side-col">
       <div class="panel">
-        <div class="panel-h">Traffic monitoring rules</div>
+        <div class="panel-h">Monitoring rules</div>
         <div class="card-body">
-          <p style="margin:0 0 8px;font-size:11px;color:var(--muted);">Like DXHub: only enabled event types raise queue + dispatch.</p>
-          <div class="rule" data-rule="congestion"><span>1. Traffic congestion monitoring</span><div class="toggle on" data-key="congestion"></div></div>
-          <div class="rule" data-rule="signal"><span>2. Traffic-light abnormality detection</span><div class="toggle on" data-key="signal"></div></div>
-          <div class="rule" data-rule="accident"><span>3. Vehicle-accident alerts (Police · Ambulance · Fire)</span><div class="toggle on" data-key="accident"></div></div>
-          <div class="rule" data-rule="anpr"><span>4. ANPR — number-plate recognition</span><div class="toggle on" data-key="anpr"></div></div>
-          <div class="rule" data-rule="analytics"><span>5. Traffic analysis (volume · speed · peak hours)</span><div class="toggle on" data-key="analytics"></div></div>
-          <div class="rule" data-rule="dispatch"><span>6. Shorten emergency response (auto-dispatch)</span><div class="toggle on" data-key="dispatch"></div></div>
+          <div class="rule" data-rule="congestion"><span>Congestion</span><div class="toggle on" data-key="congestion"></div></div>
+          <div class="rule" data-rule="signal"><span>Signal abnormality</span><div class="toggle on" data-key="signal"></div></div>
+          <div class="rule" data-rule="accident"><span>Accident alerts</span><div class="toggle on" data-key="accident"></div></div>
+          <div class="rule" data-rule="collision_audio"><span>Collision sound</span><div class="toggle on" data-key="collision_audio"></div></div>
+          <div class="rule" data-rule="fire"><span>Fire / smoke</span><div class="toggle on" data-key="fire"></div></div>
+          <div class="rule" data-rule="anpr"><span>ANPR</span><div class="toggle on" data-key="anpr"></div></div>
+          <div class="rule" data-rule="analytics"><span>Traffic analysis</span><div class="toggle on" data-key="analytics"></div></div>
+          <div class="rule" data-rule="dispatch"><span>Auto-dispatch</span><div class="toggle on" data-key="dispatch"></div></div>
+          <p style="font-size:9px;color:var(--muted);margin:8px 0 0;line-height:1.35;">Collision sound uses a bang/impulse mic heuristic (not a certified crash classifier). Allow microphone when prompted.</p>
         </div>
       </div>
 
       <div class="panel">
-        <div class="panel-h">Traffic analysis · Congestion intelligence</div>
+        <div class="panel-h">Traffic analysis</div>
         <div class="card-body">
-          <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:10px;color:var(--muted);margin-bottom:8px;">
-            <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:12px;height:4px;background:#2ed573;display:inline-block;border-radius:2px;"></i>Free flow</span>
-            <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:12px;height:4px;background:#ffd93d;display:inline-block;border-radius:2px;"></i>Moderate</span>
-            <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:12px;height:4px;background:#ffa502;display:inline-block;border-radius:2px;"></i>Heavy</span>
-            <span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:12px;height:4px;background:#ff4757;display:inline-block;border-radius:2px;"></i>Severe</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
             <div style="background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
-              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">Segments</div>
-              <div style="font-size:16px;font-weight:600;color:var(--accent);" id="tiSegments">0</div>
+              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;">Scanned</div>
+              <div style="font-size:15px;font-weight:600;color:var(--accent);" id="tiScanned">0</div>
             </div>
             <div style="background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
-              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">Hotspots</div>
-              <div style="font-size:16px;font-weight:600;color:var(--danger);" id="tiHotspots">0</div>
+              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;">Hotspots</div>
+              <div style="font-size:15px;font-weight:600;color:var(--danger);" id="tiHotspots">0</div>
             </div>
             <div style="background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
-              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">Avg speed</div>
-              <div style="font-size:16px;font-weight:600;color:var(--text);"><span id="tiAvgSpeed">0</span><span style="font-size:10px;color:var(--muted);"> km/h</span></div>
+              <div style="font-size:9px;color:var(--muted);text-transform:uppercase;">Avg speed</div>
+              <div style="font-size:15px;font-weight:600;color:var(--text);"><span id="tiAvgSpeed">—</span><span style="font-size:10px;color:var(--muted);"> km/h</span></div>
             </div>
           </div>
-          <div id="congestionList" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;"></div>
-          <div style="margin-top:10px;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;">
-            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Congestion prediction · next 15 min</div>
-            <div id="congestionPredict" style="font-size:11px;color:var(--text);line-height:1.5;">Collecting baseline traffic samples…</div>
+          <div id="scanReportHead" style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+            <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">Scan results</div>
+            <div id="scanReportSrc" style="font-size:9px;color:var(--muted);font-family:ui-monospace,monospace;">idle</div>
           </div>
-          <div style="margin-top:8px;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;">
-            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Alternative route recommendation</div>
-            <div id="congestionReroute" style="font-size:11px;color:var(--text);line-height:1.5;">All monitored corridors operating at nominal capacity.</div>
-          </div>
+          <div id="scanClassMix" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;"></div>
+          <div id="scanCameraList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px;"></div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;">Corridors <span id="tiSegments" style="color:var(--accent);">0</span></div>
+          <div id="congestionList" style="display:flex;flex-direction:column;gap:6px;max-height:140px;overflow-y:auto;"></div>
+          <div id="congestionPredict" style="display:none;"></div>
+          <div id="congestionReroute" style="display:none;"></div>
         </div>
       </div>
 
-
-
       <div class="panel">
-        <div class="panel-h">ANPR / vehicle-of-interest lookup</div>
+        <div class="panel-h">ANPR / locator</div>
         <div class="card-body locator">
-          <label style="font-size:11px;color:var(--muted);">Search target (prototype)</label>
-          <input type="text" id="locatorInput" placeholder="Plate e.g. SD 123 GP or description" />
+          <input type="text" id="locatorInput" placeholder="Plate or description" />
           <div class="locator-upload">
-            <label style="font-size:11px;color:var(--muted);">Reference image (upload)</label>
-            <label class="file-btn" for="locatorFile">Choose photo… (JPG, PNG, WebP)</label>
+            <label class="file-btn" for="locatorFile">Upload reference photo</label>
             <input type="file" id="locatorFile" accept="image/*" />
             <div class="locator-preview-wrap" id="locatorPreviewWrap" style="display:none;">
               <img id="locatorImg" alt="Locator reference" crossorigin="anonymous" />
@@ -835,60 +1243,20 @@
             <button type="button" class="btn" style="margin-top:8px;width:100%;" id="locatorClearImg">Clear image</button>
           </div>
           <button type="button" class="btn primary" style="margin-top:8px;width:100%;" id="locatorRun">Run locator</button>
-          <div class="hint">Upload a plate crop, vehicle photo, or scene — Run ANPR queues the lookup and runs on-device detection if the AI model is loaded (turn AI ON once to load).</div>
         </div>
       </div>
 
       <div class="panel">
-        <div class="panel-h">
-          <span>Vehicle counting · Live tally</span>
-          <button type="button" id="btnResetCount" style="background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;">Reset session</button>
-        </div>
-        <div class="card-body">
-          <div style="display:grid;grid-template-columns:1fr;gap:6px;font-size:12px;" id="objCountGrid">
-            <div data-oc="car" style="background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;">
-              <div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;">Car</div>
-              <div><b class="oc-now" style="font-size:20px;">0</b> <span style="color:var(--muted);">now</span></div>
-              <div style="color:var(--muted);font-size:10px;">Session: <b class="oc-sum" style="color:var(--text);">0</b></div>
-            </div>
-          </div>
-          <div style="margin-top:8px;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;display:flex;justify-content:space-between;font-size:12px;">
-            <span style="color:var(--muted);">Cars now</span>
-            <span><b id="ocVehNow">0</b> · session <b id="ocVehSum">0</b></span>
-          </div>
-          <div class="hint" style="margin-top:6px;">Only cars are counted. Trucks, buses, motorcycles and other objects are ignored. "Now" = cars visible in the latest frame. "Session" increments as new cars enter frame and drives the "Vehicles detected" KPI.</div>
-
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-h">Live incidents & dispatch</div>
+        <div class="panel-h">Live alerts</div>
         <div class="card-body" id="alerts" aria-live="polite" aria-relevant="additions">
-          <p class="empty-state" id="alertsEmpty">No active alerts — enable AI or use simulate buttons.</p>
+          <p class="empty-state" id="alertsEmpty">No active alerts</p>
         </div>
       </div>
 
-      <div class="panel">
-        <div class="panel-h">Activity timeline</div>
-        <div class="card-body timeline" id="timeline" aria-live="polite">
-          <p class="empty-state" id="timelineEmpty">Events will appear here as the system runs.</p>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-h">System log</div>
-        <div class="card-body"><div class="log" id="log"></div></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-h">Detection legend</div>
-        <div class="card-body">
-          <div class="legend">
-            <span><i class="lg person"></i> Person</span>
-            <span><i class="lg veh"></i> Vehicle</span>
-            <span><i class="lg bike"></i> Bike / motorcycle</span>
-          </div>
-        </div>
+      <div class="sr-only" aria-hidden="true">
+        <div class="timeline" id="timeline"><p id="timelineEmpty"></p></div>
+        <div class="log" id="log"></div>
+        <button type="button" id="btnResetCount">Reset</button>
       </div>
     </div>
   </div>
@@ -909,12 +1277,19 @@
         </div>
         <label>Source type</label>
         <select id="modalMode">
-          <option value="url">IP / HTTP / HLS URL</option>
-          <option value="camera">Device camera (this device only)</option>
+          <option value="url">IP / HTTP / HLS / VDO.Ninja URL</option>
+          <option value="camera">Device camera (this PC/phone)</option>
         </select>
+        <div id="blockCameraFacing" style="display:none;margin-top:8px;">
+          <label>Camera facing</label>
+          <select id="modalFacing">
+            <option value="environment">Back / rear camera</option>
+            <option value="user">Front camera</option>
+          </select>
+        </div>
         <div id="blockUrl">
           <label>Full stream URL (optional — overrides IP below)</label>
-          <input type="text" id="modalFullUrl" placeholder="http://192.168.1.50:8080/video.mjpg or .../index.m3u8" />
+          <input type="text" id="modalFullUrl" placeholder="https://vdo.ninja/?view=STREAMID  or  http://192.168.1.50:8080/video" />
           <div class="modal-row">
             <div>
               <label>IP address</label>
@@ -929,8 +1304,9 @@
           <input type="text" id="modalPath" placeholder="/video.mjpg or /stream.m3u8" />
         </div>
         <div class="modal-hint">
-          Browsers cannot play RTSP directly. Use <strong>MJPEG</strong> (http://IP:port/…), <strong>HLS</strong> (.m3u8), or <strong>MP4</strong> over HTTP.
-          Mixed content: page on HTTPS may block HTTP camera — use same LAN page or proxy.
+          For a phone back camera on <strong>CH-02</strong>: choose <strong>Device camera</strong> on this device,
+          or open <strong>vdo.ninja/?push=ID</strong> on the phone and paste <strong>vdo.ninja/?view=ID</strong> here.
+          Prefer continuous video (not a screenshot). Browsers cannot play RTSP directly — use MJPEG, HLS, or VDO.Ninja.
         </div>
         <div class="modal-actions">
           <button type="button" class="btn primary" id="modalApply">Apply &amp; connect</button>
@@ -1009,6 +1385,8 @@
   var aiChCountEl = document.getElementById('aiChCount');
 
   var stream01 = null;
+  var localStreamsByCh = {};
+  var vdoWatchByCh = {};
   var model = null;
   var mpDetector = null;
   // MediaPipe Tasks Vision (browser): module is at package root, WASM files are under /wasm/
@@ -1027,7 +1405,31 @@
   var alertCount = 0;
   var liveChannelCount = 0;
   var map = null;
+  var mapInitialized = false;
   var markersLayer = null;
+  var carTracksLayer = null;
+  var liveCarLayer = null;
+  var incidentLayer = null;
+  var congestionLayer = null;
+  var incidentPins = []; // { id, marker, ruleKey, ch, lat, lng }
+  var baseLayers = null;
+  var overlayLayers = null;
+  var layerControl = null;
+  var recentVisualCollision = {}; // ch -> timestamp ms
+  var audioBang = {
+    ctx: null,
+    analyser: null,
+    source: null,
+    stream: null,
+    ch: null,
+    raf: 0,
+    hist: [],
+    lastBangAt: 0,
+    micOk: false
+  };
+  var scannedCarTracks = [];
+  var scannedTrackKeys = {}; // "CH-01:42" → each car counted once
+  var carTrackSeq = 0;
   var lastIncidentLatLng = null;
   var hlsByCh = {};
   var vdoByCh = {};
@@ -1036,12 +1438,22 @@
   var brandImageLoad = null;
   var latencyEma = 45;
   var modelBase = 'mobilenet_v2';
-  var minConfidence = 0.5;
+  var minConfidence = 0.4;
   var seqInferIndex = 0;
-  var useSequentialInfer = false;
+  var useSequentialInfer = true; // one camera at a time = faster scan
   var roiEditor = { open: false, ch: null, rect: null, drag: false, sx: 0, sy: 0, videoLoop: 0 };
+  var yoloScanIntervalMs = 900;
+  var yoloScanTimer = null;
 
-  var rules = { atm: true, weapon: true, violence: true, fire: true, accident: true, vehicle: true, person: true, dispatch: false };
+  var rules = {
+    atm: false, weapon: true, violence: true, fire: true, accident: true,
+    collision_audio: true,
+    vehicle: true, person: true, congestion: true, signal: true, anpr: true,
+    analytics: true, dispatch: false
+  };
+  // Rolling avg speed samples per camera — used to decide congestion from cars on the road
+  var roadSpeedHistory = {}; // ch -> [{t, avg, count}]
+  var congestionAlertCooldown = {}; // key -> ts
 
   function escapeHtml(s) {
     return String(s == null ? '' : s)
@@ -1245,11 +1657,187 @@
   function setIncidentGps(lat, lng, label) {
     lastIncidentLatLng = [lat, lng];
     incidentGpsEl.textContent = fmtGps(lat, lng) + (label ? ' · ' + label : '');
-    if (map) {
-      if (window._incidentMarker) map.removeLayer(window._incidentMarker);
-      window._incidentMarker = L.circleMarker([lat, lng], { radius: 12, color: '#ff4757', fillColor: '#ff4757', fillOpacity: 0.35 }).addTo(map);
-      map.flyTo([lat, lng], 12, { duration: 0.8 });
+  }
+
+  function incidentIconGlyph(ruleKey) {
+    if (ruleKey === 'fire') return '!';
+    if (ruleKey === 'accident' || ruleKey === 'collision_audio') return '×';
+    if (ruleKey === 'congestion') return '≡';
+    if (ruleKey === 'person') return 'P';
+    return '·';
+  }
+
+  function addIncidentPin(id, ruleKey, lat, lng, ch, title) {
+    if (lat == null || lng == null || isNaN(lat) || isNaN(lng)) return;
+    if (!map) return;
+    if (!incidentLayer) {
+      incidentLayer = L.layerGroup().addTo(map);
     }
+    var key = (ruleKey || 'other').toLowerCase();
+    if (key === 'collision_audio') key = 'collision_audio';
+    else if (['accident', 'fire', 'congestion', 'person'].indexOf(key) < 0) key = 'other';
+    var icon = L.divIcon({
+      className: '',
+      html: '<div class="incident-map-badge ' + key + '" title="' + escapeHtml(title || key) + '">' + incidentIconGlyph(ruleKey) + '</div>',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+    var marker = L.marker([lat, lng], { icon: icon, zIndexOffset: 600 });
+    marker.bindPopup(
+      '<b>' + escapeHtml(title || ruleKey || 'Incident') + '</b><br>' +
+      escapeHtml(id) + '<br>' +
+      (ch ? ('Camera ' + escapeHtml(ch) + '<br>') : '') +
+      fmtGps(lat, lng) +
+      (ch ? '<br><button type="button" class="btn" data-open-cam="' + escapeHtml(ch) + '" style="margin-top:6px;padding:4px 8px;font-size:11px;">Open camera</button>' : '')
+    );
+    marker.on('popupopen', function () {
+      var btn = document.querySelector('.leaflet-popup-content [data-open-cam]');
+      if (btn) {
+        btn.onclick = function () {
+          openCameraFromMap(btn.getAttribute('data-open-cam'));
+        };
+      }
+    });
+    marker.on('click', function () {
+      highlightAlertById(id);
+      if (ch) {
+        var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+        if (tile) setSelectedTile(tile);
+      }
+    });
+    incidentLayer.addLayer(marker);
+    incidentPins.push({ id: id, marker: marker, ruleKey: ruleKey, ch: ch, lat: lat, lng: lng });
+    while (incidentPins.length > 40) {
+      var old = incidentPins.shift();
+      try { incidentLayer.removeLayer(old.marker); } catch (e) {}
+    }
+    setIncidentGps(lat, lng, ch || '');
+    if (map) map.flyTo([lat, lng], Math.max(map.getZoom(), 12), { duration: 0.7 });
+  }
+
+  function fitIncidents() {
+    if (!map || !incidentPins.length) return;
+    var bounds = incidentPins.map(function (p) { return [p.lat, p.lng]; });
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
+  }
+
+  function highlightAlertById(id) {
+    if (!alertsEl || !id) return;
+    var boxes = alertsEl.querySelectorAll('.alert-box');
+    boxes.forEach(function (b) {
+      b.classList.toggle('alert-flash', b.getAttribute('data-alert-id') === id);
+    });
+  }
+
+  function openCameraFromMap(ch) {
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    if (tile) setSelectedTile(tile);
+    var layout = document.querySelector('.layout');
+    if (layout && layout.classList.contains('map-view')) {
+      toggleOpsMap(false);
+    }
+    if (tile) {
+      var exp = tile.querySelector('.btn-expand');
+      if (exp) exp.click();
+    }
+  }
+
+  function cameraBadgeIcon(ch, live) {
+    return L.divIcon({
+      className: '',
+      html: '<div class="cam-map-badge ' + (live ? 'live' : 'offline') + '">' +
+        '<span class="cam-map-id">' + escapeHtml(ch.replace(/^CH-?/i, '')) + '</span>' +
+        '<span class="cam-map-led"></span></div>',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
+    });
+  }
+
+  function isTileLive(tile) {
+    var led = tile && tile.querySelector('.status-led');
+    return !!(led && !led.classList.contains('off'));
+  }
+
+  function refreshMapMarkers() {
+    if (!map || !markersLayer) return;
+    markersLayer.clearLayers();
+    var bounds = [];
+    document.querySelectorAll('.cam-tile[data-lat]').forEach(function (tile) {
+      var lat = parseFloat(tile.dataset.lat);
+      var lng = parseFloat(tile.dataset.lng);
+      if (isNaN(lat) || isNaN(lng)) return;
+      var ch = tile.dataset.ch;
+      var name = tile.querySelector('.cam-label span:first-child');
+      var title = name ? name.textContent : ch;
+      var live = isTileLive(tile);
+      var traffic = yoloLastTraffic[ch];
+      bounds.push([lat, lng]);
+      var stateLine = traffic && traffic.label
+        ? ('<br>Traffic: <b style="color:' + (traffic.color || '#2ed573') + ';">' + escapeHtml(traffic.label) + '</b>')
+        : '';
+      var m = L.marker([lat, lng], { icon: cameraBadgeIcon(ch, live), zIndexOffset: 400 });
+      m.bindPopup(
+        '<b>' + escapeHtml(ch) + '</b><br>' + escapeHtml(title) +
+        '<br><span style="color:' + (live ? '#2ed573' : '#7a8b9a') + ';">' + (live ? 'LIVE' : 'offline') + '</span>' +
+        stateLine +
+        '<br>' + fmtGps(lat, lng) +
+        '<br><button type="button" class="btn" data-open-cam="' + escapeHtml(ch) + '" style="margin-top:6px;padding:4px 8px;font-size:11px;">Open feed</button>'
+      );
+      m.on('popupopen', function () {
+        var btn = document.querySelector('.leaflet-popup-content [data-open-cam]');
+        if (btn) btn.onclick = function () { openCameraFromMap(btn.getAttribute('data-open-cam')); };
+      });
+      m.on('click', function () { setSelectedTile(tile); });
+      markersLayer.addLayer(m);
+    });
+    return bounds;
+  }
+
+  // Eswatini (Swaziland) national frame — keep the ops map on-country, not Mpumalanga/SA
+  var ESWATINI_BOUNDS = [[-27.35, 30.78], [-25.70, 32.15]];
+  var ESWATINI_CENTER = [-26.52, 31.47];
+  var ESWATINI_ZOOM = 9;
+
+  function fitEswatiniMap(pad) {
+    if (!map) return;
+    map.fitBounds(ESWATINI_BOUNDS, { padding: pad || [28, 28], maxZoom: 10, animate: true });
+  }
+
+  function initMap() {
+    map = L.map('map', {
+      zoomControl: true,
+      maxBounds: [[-28.2, 29.8], [-24.9, 33.0]],
+      maxBoundsViscosity: 0.85,
+      minZoom: 8
+    }).setView(ESWATINI_CENTER, ESWATINI_ZOOM);
+    var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OSM', maxZoom: 19
+    });
+    var dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OSM &copy; CARTO', maxZoom: 19, subdomains: 'abcd'
+    });
+    dark.addTo(map);
+    baseLayers = { 'Ops dark': dark, 'Street (OSM)': osm };
+    markersLayer = L.layerGroup().addTo(map);
+    carTracksLayer = L.layerGroup().addTo(map);
+    liveCarLayer = L.layerGroup().addTo(map);
+    incidentLayer = L.layerGroup().addTo(map);
+    initCongestionLayer();
+    overlayLayers = {
+      'Cameras': markersLayer,
+      'Congestion': congestionLayer,
+      'Live vehicles': liveCarLayer,
+      'Scanned tracks': carTracksLayer,
+      'Incidents': incidentLayer
+    };
+    layerControl = L.control.layers(baseLayers, overlayLayers, { collapsed: false, position: 'topright' }).addTo(map);
+    refreshMapMarkers();
+    remountCarTracks();
+    refreshCarTrackStat();
+    setTimeout(function () {
+      map.invalidateSize();
+      fitEswatiniMap([36, 36]);
+    }, 400);
   }
 
   function loadExtraList() {
@@ -1270,47 +1858,254 @@
 
   function updateChTotal() {
     var n = document.querySelectorAll('.cam-tile[data-ch]').length;
-    document.getElementById('chTotal').textContent = String(n);
+    var el = document.getElementById('chTotal');
+    if (el) el.textContent = String(n);
   }
 
-  function refreshMapMarkers() {
-    if (!map || !markersLayer) return;
-    markersLayer.clearLayers();
-    var bounds = [];
-    document.querySelectorAll('.cam-tile[data-lat]').forEach(function (tile) {
-      var lat = parseFloat(tile.dataset.lat);
-      var lng = parseFloat(tile.dataset.lng);
-      if (isNaN(lat) || isNaN(lng)) return;
-      var ch = tile.dataset.ch;
-      var name = tile.querySelector('.cam-label span:first-child');
-      var title = name ? name.textContent : ch;
-      bounds.push([lat, lng]);
-      var m = L.marker([lat, lng]).bindPopup('<b>' + escapeHtml(ch) + '</b><br>' + escapeHtml(title));
-      m.on('click', function () { setSelectedTile(tile); });
-      markersLayer.addLayer(m);
+  function carOffset(lat, lng, bbox, vw, vh, idx) {
+    var cx = 0.5, cy = 0.5;
+    if (bbox && vw && vh) {
+      cx = (bbox[0] + bbox[2] / 2) / vw;
+      cy = (bbox[1] + bbox[3] / 2) / vh;
+    }
+    var dLat = (0.5 - cy) * 0.0035 + (idx % 3) * 0.00025;
+    var dLng = (cx - 0.5) * 0.0035 + Math.floor(idx / 3) * 0.00025;
+    return [lat + dLat, lng + dLng];
+  }
+
+  function refreshCarTrackStat() {
+    var st = document.getElementById('mapCarTrackStat');
+    if (!st) return;
+    var counts = {};
+    scannedCarTracks.forEach(function (t) {
+      var label = t.type || vehicleStyle(t.class).label;
+      counts[label] = (counts[label] || 0) + 1;
     });
-    if (bounds.length) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 9 });
+    var parts = Object.keys(counts).sort().map(function (k) { return counts[k] + ' ' + k; });
+    st.textContent = 'Tracks: ' + scannedCarTracks.length + (parts.length ? ' · ' + parts.join(' / ') : '');
   }
 
-  function initMap() {
-    map = L.map('map', { zoomControl: true }).setView([-26.52, 31.35], 8);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OSM', maxZoom: 19 }).addTo(map);
-    markersLayer = L.layerGroup().addTo(map);
-    refreshMapMarkers();
-    initCongestionLayer();
-    setTimeout(function () { map.invalidateSize(); }, 400);
+  function clearCarTracks() {
+    scannedCarTracks.forEach(function (t) {
+      if (carTracksLayer) {
+        if (t.marker) carTracksLayer.removeLayer(t.marker);
+        if (t.line) carTracksLayer.removeLayer(t.line);
+      }
+    });
+    scannedCarTracks = [];
+    scannedTrackKeys = {};
+    if (liveCarLayer) liveCarLayer.clearLayers();
+    refreshCarTrackStat();
+  }
+
+  function fitCarTracks() {
+    if (!map) return;
+    var bounds = [];
+    scannedCarTracks.forEach(function (t) {
+      if (t.trail && t.trail.length) t.trail.forEach(function (p) { bounds.push(p); });
+      else if (t.lat != null) bounds.push([t.lat, t.lng]);
+    });
+    if (liveCarLayer) {
+      liveCarLayer.eachLayer(function (layer) {
+        if (layer.getLatLng) {
+          var ll = layer.getLatLng();
+          bounds.push([ll.lat, ll.lng]);
+        }
+      });
+    }
+    if (bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
+  }
+
+  var TRACK_PREFIX = { car: 'CAR', truck: 'TRK', bus: 'BUS', motorcycle: 'MOT', motorbike: 'MOT', bicycle: 'BIC' };
+
+  function trackKey(ch, trackId) {
+    return String(ch) + ':' + String(trackId);
+  }
+
+  function registerScannedCar(ch, lat, lng, clsName, score, pos, extra) {
+    if (lat == null || lng == null || isNaN(lat) || isNaN(lng)) return null;
+    var tid = extra && extra.track_id != null ? extra.track_id : null;
+    if (tid != null) {
+      var key = trackKey(ch, tid);
+      if (scannedTrackKeys[key]) return null; // already scanned this car
+      scannedTrackKeys[key] = true;
+    }
+    var kind = (clsName || 'vehicle').toLowerCase();
+    carTrackSeq += 1;
+    var id = tid != null
+      ? ((TRACK_PREFIX[kind] || 'VEH') + '-' + tid)
+      : ((TRACK_PREFIX[kind] || 'VEH') + '-' + String(carTrackSeq).padStart(4, '0'));
+    var track = {
+      id: id,
+      track_id: tid,
+      ch: ch,
+      class: kind,
+      type: vehicleStyle(kind).label,
+      score: score || 0,
+      speed: extra && extra.speed_kmh != null ? extra.speed_kmh : null,
+      plate: extra && extra.plate ? extra.plate : null,
+      lat: pos[0],
+      lng: pos[1],
+      trail: [pos],
+      marker: null,
+      line: null,
+      ts: Date.now()
+    };
+    paintCarTrack(track);
+    scannedCarTracks.push(track);
+    if (scannedCarTracks.length > 80) {
+      var old = scannedCarTracks.shift();
+      if (old && old.track_id != null) delete scannedTrackKeys[trackKey(old.ch, old.track_id)];
+      if (carTracksLayer) {
+        if (old.marker) carTracksLayer.removeLayer(old.marker);
+        if (old.line) carTracksLayer.removeLayer(old.line);
+      }
+    }
+    refreshCarTrackStat();
+    return track;
+  }
+
+  function paintCarTrack(track) {
+    if (!carTracksLayer || !track) return;
+    if (track.line) {
+      try { carTracksLayer.removeLayer(track.line); } catch (e) {}
+      track.line = null;
+    }
+    if (track.marker) {
+      try { carTracksLayer.removeLayer(track.marker); } catch (e) {}
+      track.marker = null;
+    }
+    var pos = track.trail && track.trail.length ? track.trail[track.trail.length - 1] : [track.lat, track.lng];
+    var style = vehicleStyle(track.class);
+    var typeLabel = track.type || style.label;
+    track.line = L.polyline(track.trail && track.trail.length ? track.trail : [pos], { color: style.color, weight: 3, opacity: 0.75 });
+    track.marker = L.circleMarker(pos, {
+      radius: 7,
+      color: '#001018',
+      weight: 1,
+      fillColor: style.color,
+      fillOpacity: 0.95
+    }).bindTooltip(typeLabel, {
+      permanent: true,
+      direction: 'top',
+      offset: [0, -8],
+      className: 'car-type-tip car-type-' + track.class
+    }).bindPopup(
+      '<b>' + escapeHtml(typeLabel) + ' · ' + escapeHtml(track.id) + '</b><br>' +
+      'Confidence ' + Math.round((track.score || 0) * 100) + '%<br>' +
+      (track.speed != null ? 'Speed ' + track.speed + ' km/h<br>' : '') +
+      (track.plate ? 'Plate ' + escapeHtml(track.plate) + '<br>' : '') +
+      'Camera ' + escapeHtml(track.ch) + '<br>' +
+      fmtGps(pos[0], pos[1])
+    );
+    carTracksLayer.addLayer(track.line);
+    carTracksLayer.addLayer(track.marker);
+  }
+
+  function remountCarTracks() {
+    if (!carTracksLayer) return;
+    carTracksLayer.clearLayers();
+    scannedCarTracks.forEach(function (t) {
+      t.marker = null;
+      t.line = null;
+      paintCarTrack(t);
+    });
+  }
+
+  function updateLiveCarMarkers(ch, lat, lng, vehicles, videoEl) {
+    if (lat == null || lng == null || isNaN(lat) || isNaN(lng)) return;
+    if (liveCarLayer) {
+      var toRemove = [];
+      liveCarLayer.eachLayer(function (layer) {
+        if (layer._smartCh === ch) toRemove.push(layer);
+      });
+      toRemove.forEach(function (layer) { liveCarLayer.removeLayer(layer); });
+    }
+
+    var vw = videoEl ? (videoEl.videoWidth || 0) : 0;
+    var vh = videoEl ? (videoEl.videoHeight || 0) : 0;
+    vehicles.forEach(function (p, idx) {
+      var pos = carOffset(lat, lng, p.bbox, vw, vh, idx);
+      if (liveCarLayer) {
+        var pStyle = vehicleStyle(cls(p));
+        var m = L.circleMarker(pos, {
+          radius: 6,
+          color: '#00c8ff',
+          weight: 2,
+          fillColor: pStyle.color,
+          fillOpacity: 0.9
+        }).bindTooltip(pStyle.label + (p.speed_kmh != null ? ' · ' + p.speed_kmh + ' km/h' : ''), {
+          permanent: true,
+          direction: 'top',
+          offset: [0, -8],
+          className: 'car-type-tip car-type-live'
+        }).bindPopup(
+          '<b>Live · ' + escapeHtml(ch) + '</b><br>' +
+          pStyle.label + ' ' + Math.round((p.score || 0) * 100) + '%<br>' +
+          (p.speed_kmh != null ? 'Speed ' + p.speed_kmh + ' km/h<br>' : '') +
+          (p.plate ? 'Plate ' + escapeHtml(p.plate) + '<br>' : '') +
+          fmtGps(pos[0], pos[1])
+        );
+        m._smartCh = ch;
+        liveCarLayer.addLayer(m);
+      }
+
+      var recent = null;
+      for (var i = scannedCarTracks.length - 1; i >= 0; i--) {
+        if (scannedCarTracks[i].ch === ch) { recent = scannedCarTracks[i]; break; }
+      }
+      if (recent && idx === 0) {
+        recent.trail.push(pos);
+        if (recent.trail.length > 40) recent.trail.shift();
+        recent.lat = pos[0];
+        recent.lng = pos[1];
+        if (recent.line) recent.line.setLatLngs(recent.trail);
+        if (recent.marker) recent.marker.setLatLng(pos);
+      }
+    });
+  }
+
+  function syncCarTracksFromDetections(ch, lat, lng, vehicles, videoEl, newlyEntered) {
+    var vw = videoEl ? (videoEl.videoWidth || 0) : 0;
+    var vh = videoEl ? (videoEl.videoHeight || 0) : 0;
+    var list = vehicles || [];
+    var registered = 0;
+
+    // Prefer server is_new / track_id — each car scanned exactly once
+    list.forEach(function (p, idx) {
+      var tid = p.track_id;
+      var isNew = p.is_new === true || (tid != null && !scannedTrackKeys[trackKey(ch, tid)]);
+      // Skip repeats: already scanned, or server marked already_scanned
+      if (p.already_scanned || p.is_new === false) {
+        if (tid != null) scannedTrackKeys[trackKey(ch, tid)] = true;
+        return;
+      }
+      if (!isNew && tid != null) return;
+      // Without track ids, only allow delta-based entry (newlyEntered budget)
+      if (tid == null) {
+        if (registered >= (newlyEntered || 0)) return;
+      }
+      var pos = carOffset(lat, lng, p.bbox, vw, vh, idx);
+      var t = registerScannedCar(ch, lat, lng, cls(p), p.score, pos, p);
+      if (t) {
+        registered++;
+        logLine(ch + ' scanned ' + t.type + ' ' + t.id + (t.speed != null ? ' @ ' + t.speed + ' km/h' : '') + ' (once)');
+      }
+    });
+
+    updateLiveCarMarkers(ch, lat, lng, list, videoEl);
+    refreshCarTrackStat();
   }
 
   // ============= Congestion Intelligence Mapping =============
-  var congestionLayer = null;
   var roadSegments = [
-    { id: 'MR3-MB-MZ', name: 'MR3 Mbabane → Manzini', from: [-26.3054, 31.1367], to: [-26.4989, 31.3667], capacity: 1400, baseSpeed: 100 },
-    { id: 'MR3-MZ-BG', name: 'MR3 Manzini → Big Bend', from: [-26.4989, 31.3667], to: [-26.8189, 31.9333], capacity: 1100, baseSpeed: 90 },
-    { id: 'MR1-MB-PG', name: 'MR1 Mbabane → Piggs Peak', from: [-26.3054, 31.1367], to: [-25.9639, 31.2472], capacity: 900, baseSpeed: 70 },
-    { id: 'MR8-MZ-LM', name: 'MR8 Manzini → Lomahasha', from: [-26.4989, 31.3667], to: [-25.9789, 31.5167], capacity: 950, baseSpeed: 80 },
-    { id: 'MR9-EZ-MB', name: 'MR9 Ezulwini → Mbabane', from: [-26.3044, 31.0931], to: [-26.3054, 31.1367], capacity: 1200, baseSpeed: 60 },
-    { id: 'MB-CBD', name: 'Mbabane CBD ring', from: [-26.3054, 31.1367], to: [-26.3258, 31.1448], capacity: 800, baseSpeed: 40 },
-    { id: 'MZ-CBD', name: 'Manzini CBD arterial', from: [-26.4989, 31.3667], to: [-26.5100, 31.3800], capacity: 850, baseSpeed: 40 },
+    { id: 'MR3-MB-MZ', name: 'MR3 Mbabane → Manzini', from: [-26.3054, 31.1367], to: [-26.4989, 31.3667], capacity: 1400, baseSpeed: 100, cameras: ['CH-01', 'CH-03'] },
+    { id: 'MR3-MZ-BG', name: 'MR3 Manzini → Big Bend', from: [-26.4989, 31.3667], to: [-26.8189, 31.9333], capacity: 1100, baseSpeed: 90, cameras: ['CH-02'] },
+    { id: 'MR1-MB-PG', name: 'MR1 Mbabane → Piggs Peak', from: [-26.3054, 31.1367], to: [-25.9639, 31.2472], capacity: 900, baseSpeed: 70, cameras: ['CH-01'] },
+    { id: 'MR8-MZ-LM', name: 'MR8 Manzini → Lomahasha', from: [-26.4989, 31.3667], to: [-25.9789, 31.5167], capacity: 950, baseSpeed: 80, cameras: ['CH-02'] },
+    { id: 'MR9-EZ-MB', name: 'MR9 Ezulwini → Mbabane', from: [-26.3044, 31.0931], to: [-26.3054, 31.1367], capacity: 1200, baseSpeed: 60, cameras: ['CH-01'] },
+    { id: 'MB-CBD', name: 'Mbabane CBD ring', from: [-26.3054, 31.1367], to: [-26.3258, 31.1448], capacity: 800, baseSpeed: 40, cameras: ['CH-01'] },
+    { id: 'MZ-CBD', name: 'Manzini CBD arterial', from: [-26.4989, 31.3667], to: [-26.5100, 31.3800], capacity: 850, baseSpeed: 40, cameras: ['CH-02'] },
   ];
   var segmentState = {};
   var segmentHistory = {};
@@ -1326,10 +2121,14 @@
 
   function initCongestionLayer() {
     if (!map) return;
-    congestionLayer = L.layerGroup().addTo(map);
+    if (!congestionLayer) congestionLayer = L.layerGroup().addTo(map);
+    else congestionLayer.clearLayers();
     roadSegments.forEach(function (seg) {
       var line = L.polyline([seg.from, seg.to], { color: '#2ed573', weight: 6, opacity: 0.85 }).addTo(congestionLayer);
       line.bindPopup('<b>' + seg.name + '</b><br><span id="pop_' + seg.id + '">Sampling…</span>');
+      line.on('popupopen', function () {
+        wireCorridorPopupActions(seg.id);
+      });
       segmentState[seg.id] = { line: line, seg: seg };
       segmentHistory[seg.id] = [];
     });
@@ -1338,26 +2137,523 @@
     legend.onAdd = function () {
       var div = L.DomUtil.create('div');
       div.style.cssText = 'background:rgba(15,20,25,0.92);border:1px solid #1c2430;padding:8px 10px;border-radius:6px;font:11px/1.4 Segoe UI,sans-serif;color:#e6edf3;';
-      div.innerHTML = '<div style="font-weight:600;margin-bottom:4px;color:#00c8ff;">Traffic level</div>' +
-        '<div><i style="width:18px;height:4px;background:#2ed573;display:inline-block;vertical-align:middle;"></i> Free flow</div>' +
-        '<div><i style="width:18px;height:4px;background:#ffd93d;display:inline-block;vertical-align:middle;"></i> Moderate</div>' +
-        '<div><i style="width:18px;height:4px;background:#ffa502;display:inline-block;vertical-align:middle;"></i> Heavy</div>' +
-        '<div><i style="width:18px;height:4px;background:#ff4757;display:inline-block;vertical-align:middle;"></i> Severe</div>';
+      div.innerHTML = '<div style="font-weight:600;margin-bottom:4px;color:#00c8ff;">Congestion (live)</div>' +
+        '<div><i style="width:18px;height:4px;background:#2ed573;display:inline-block;vertical-align:middle;"></i> GREEN — free flow</div>' +
+        '<div><i style="width:18px;height:4px;background:#ffd93d;display:inline-block;vertical-align:middle;"></i> YELLOW — moderate</div>' +
+        '<div><i style="width:18px;height:4px;background:#ffa502;display:inline-block;vertical-align:middle;"></i> ORANGE — heavy</div>' +
+        '<div><i style="width:18px;height:4px;background:#ff4757;display:inline-block;vertical-align:middle;"></i> RED — severe</div>';
       return div;
     };
     legend.addTo(map);
-    // Initial sample + interval
-    sampleCongestion();
-    setInterval(sampleCongestion, 4000);
+    refreshCongestionFromBackend();
+    setInterval(refreshCongestionFromBackend, 30000);
+  }
+
+  function corridorPopupHtml(seg, st) {
+    var vol = st && st.lastVolume != null ? st.lastVolume : 0;
+    var speed = st && st.lastSpeed != null ? st.lastSpeed : null;
+    var lv = (st && st.lastLevel) || { color: '#2ed573', label: 'GREEN' };
+    var cams = (seg.cameras || []).slice();
+    // Match cameras linked via tile data-segment or defaults
+    document.querySelectorAll('.cam-tile[data-ch]').forEach(function (tile) {
+      if (tile.dataset.segment === seg.id && cams.indexOf(tile.dataset.ch) < 0) cams.push(tile.dataset.ch);
+    });
+    if (!cams.length) {
+      if (/MB|Mbabane|MR3-MB/i.test(seg.id + seg.name)) cams = ['CH-01', 'CH-03'];
+      else if (/MZ|Manzini/i.test(seg.id + seg.name)) cams = ['CH-02'];
+    }
+    var camBtns = cams.map(function (ch) {
+      return '<button type="button" class="btn" data-open-cam="' + escapeHtml(ch) + '" style="margin:4px 4px 0 0;padding:3px 7px;font-size:10px;">' + escapeHtml(ch) + '</button>';
+    }).join('');
+    return '<b>' + escapeHtml(seg.name) + '</b><br>' +
+      'Vehicles: <b>' + vol + '/hr</b><br>Avg speed: <b>' + (speed != null ? speed : '—') + ' km/h</b><br>' +
+      'Level: <b style="color:' + (lv.color || '#2ed573') + ';">' + escapeHtml(lv.label || '') + '</b>' +
+      (camBtns ? '<br><div style="margin-top:4px;">Cameras: ' + camBtns + '</div>' : '');
+  }
+
+  function wireCorridorPopupActions(segId) {
+    document.querySelectorAll('.leaflet-popup-content [data-open-cam]').forEach(function (btn) {
+      btn.onclick = function () { openCameraFromMap(btn.getAttribute('data-open-cam')); };
+    });
   }
 
   function hourOfDay() { return new Date().getHours() + new Date().getMinutes() / 60; }
   function peakFactor() {
     var h = hourOfDay();
-    // morning + evening peaks
     var m = Math.exp(-Math.pow(h - 7.5, 2) / 2);
     var e = Math.exp(-Math.pow(h - 17.5, 2) / 2.5);
-    return 0.55 + 0.9 * Math.max(m, e); // 0.55..~1.45
+    return 0.55 + 0.9 * Math.max(m, e);
+  }
+
+  // ============= YOLOv11 + EasyOCR inference bridge =============
+  var INFERENCE_BASE = '/api/inference';
+  var yoloBackendOnline = false;
+  var yoloBridgeBusy = false;
+  var yoloLastSummary = {};
+  var yoloLastTraffic = {}; // ch -> traffic state from server
+  var lastPublishedAlertIds = {}; // dedupe server alert reports
+
+  function setYoloStatus(online, detail) {
+    yoloBackendOnline = !!online;
+    var el = document.getElementById('yoloStatusChip');
+    if (!el) return;
+    el.textContent = online ? ('YOLO · ' + (detail || 'online')) : ('YOLO · ' + (detail || 'offline'));
+    el.style.color = online ? 'var(--ok)' : 'var(--muted)';
+  }
+
+  async function checkInferenceHealth() {
+    try {
+      var r = await fetch(INFERENCE_BASE + '/health', { cache: 'no-store' });
+      var data = await r.json();
+      setYoloStatus(!!data.yolo_ready, data.yolo_ready ? 'track+speed' : (data.yolo_error || 'loading'));
+      return data;
+    } catch (e) {
+      setYoloStatus(false, 'offline');
+      return null;
+    }
+  }
+
+  async function syncCamerasFromServer() {
+    try {
+      var r = await fetch(INFERENCE_BASE + '/config/cameras', { cache: 'no-store' });
+      var data = await r.json();
+      if (!data || !data.ok || !data.cameras) return;
+      Object.keys(data.cameras).forEach(function (camId) {
+        var cfg = data.cameras[camId];
+        var tile = document.querySelector('.cam-tile[data-ch="' + camId + '"]');
+        if (!tile) return;
+        if (cfg.lat != null) tile.dataset.lat = String(cfg.lat);
+        if (cfg.lng != null) tile.dataset.lng = String(cfg.lng);
+        if (cfg.segment_id) tile.dataset.segment = cfg.segment_id;
+        if (cfg.label) {
+          var nameEl = tile.querySelector('.cam-label span:first-child');
+          if (nameEl && nameEl.textContent.indexOf(camId) === 0) {
+            nameEl.textContent = camId + ' · ' + cfg.label;
+          }
+        }
+      });
+      if (mapInitialized) refreshMapMarkers();
+      logLine('Camera geo synced from inference server');
+    } catch (e) {}
+  }
+
+  function videoToDataUrl(videoEl, maxW) {
+    if (!videoEl || !videoEl.videoWidth || videoEl.readyState < 2) return null;
+    if (videoEl.paused || videoEl.ended) {
+      // Try to resume stalled streams before skipping analysis
+      try { videoEl.play().catch(function () {}); } catch (e) {}
+      if (videoEl.paused || videoEl.ended) return null;
+    }
+    var scale = Math.min(1, (maxW || 512) / videoEl.videoWidth);
+    var w = Math.max(1, Math.round(videoEl.videoWidth * scale));
+    var h = Math.max(1, Math.round(videoEl.videoHeight * scale));
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(videoEl, 0, 0, w, h);
+    return c.toDataURL('image/jpeg', 0.68);
+  }
+
+  function publishServerTrafficAlert(alert, lat, lng, chFallback) {
+    if (!alert || rules.congestion === false) return;
+    var id = alert.id || (alert.camera_id + ':' + alert.state + ':' + alert.type);
+    if (lastPublishedAlertIds[id]) return;
+    lastPublishedAlertIds[id] = Date.now();
+    // prune old dedupe keys
+    var cutoff = Date.now() - 120000;
+    Object.keys(lastPublishedAlertIds).forEach(function (k) {
+      if (lastPublishedAlertIds[k] < cutoff) delete lastPublishedAlertIds[k];
+    });
+    var level = alert.level === 'red' ? 'red' : (alert.level === 'orange' ? 'orange' : (alert.level === 'green' ? 'green' : 'yellow'));
+    var ch = alert.camera_id || (alert.cameras && alert.cameras[0]) || chFallback || 'CH-CGN';
+    var title = alert.title || ((alert.type === 'traffic_clear' ? 'Road clear' : 'Traffic report') + ' · ' + (alert.name || ch));
+    var detail = alert.detail || alert.label || '';
+    if (alert.avg_speed_kmh != null) detail += (detail ? ' · ' : '') + 'avg ' + alert.avg_speed_kmh + ' km/h';
+    if (alert.vehicles_now != null) detail += (detail ? ' · ' : '') + alert.vehicles_now + ' vehicles';
+    var cool = alert.type === 'traffic_clear' ? 55000 : (level === 'red' ? 25000 : (level === 'orange' ? 40000 : 70000));
+    emitCongestionAlert(title, detail, lat, lng, ch, level, cool);
+  }
+
+  function applyYoloDetectionsToUi(ch, lat, lng, data, videoEl) {
+    if (!data || !data.ok) return;
+    yoloLastSummary[ch] = data.summary || {};
+    if (data.traffic) yoloLastTraffic[ch] = data.traffic;
+    var preds = normalizeVehicleDetections((data.detections || []).map(function (d) {
+      return {
+        class: d.class || 'vehicle',
+        score: d.confidence || 0.5,
+        bbox: d.bbox,
+        track_id: d.track_id,
+        speed_kmh: d.speed_kmh,
+        stopped: d.stopped,
+        plate: d.plate,
+        is_new: d.is_new,
+        already_scanned: d.already_scanned
+      };
+    }), videoEl);
+    // Accept slightly lower conf from YOLO path — model already filtered
+    var th = Math.max(0.2, Math.min(minConfidence, 0.32));
+    // Count only brand-new vehicles (once), not every frame's live count
+    var newOnes = preds.filter(function (p) { return p.is_new; });
+    var newlyEntered = newOnes.length;
+    if (data.summary && data.summary.new_vehicles != null) {
+      newlyEntered = Math.max(newlyEntered, Number(data.summary.new_vehicles) || 0);
+    }
+    updateObjectCounts(ch, newOnes.length ? newOnes : [], th);
+    // Still refresh "now" vehicle presence for the live counter
+    if (typeof objCount !== 'undefined' && objCount.chPrev) {
+      objCount.chPrev[ch] = objCount.chPrev[ch] || {};
+      objCount.chPrev[ch].vehicle = preds.length;
+      var totals = {}; OC_CLASSES.forEach(function (k) { totals[k] = 0; });
+      Object.keys(objCount.chPrev).forEach(function (chk) {
+        var pv = objCount.chPrev[chk];
+        OC_CLASSES.forEach(function (k) { totals[k] += (pv[k] || 0); });
+      });
+      objCount.now = totals;
+      if (typeof renderObjCount === 'function') renderObjCount();
+    }
+    syncCarTracksFromDetections(ch, lat, lng, preds, videoEl, newlyEntered || 0);
+    // Server traffic-state report → Live Alerts (congestion OR road clear)
+    if (data.alert) publishServerTrafficAlert(data.alert, lat, lng, ch);
+    // Local fallback using frame avg km/h + vehicle count
+    evaluateRoadCongestionAlert(ch, preds, lat, lng, data.summary || null, data.traffic || null);
+
+    // Draw overlay boxes with type badge (CAR / TRUCK / MOTORBIKE)
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    if (tile) {
+      var canvas = tile.querySelector('.ai-canvas');
+      var video = tile.querySelector('video');
+      if (canvas && video) {
+        var ctx = canvas.getContext('2d');
+        var r = video.getBoundingClientRect();
+        canvas.width = Math.max(1, r.width);
+        canvas.height = Math.max(1, r.height);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        var sx = canvas.width / (data.width || video.videoWidth || 1);
+        var sy = canvas.height / (data.height || video.videoHeight || 1);
+        preds.forEach(function (p) {
+          if (!p.bbox) return;
+          var x = p.bbox[0] * sx, y = p.bbox[1] * sy, w = p.bbox[2] * sx, h = p.bbox[3] * sy;
+          ctx.strokeStyle = colorForClass(p.class);
+          ctx.lineWidth = p.stopped ? 3 : 2;
+          ctx.strokeRect(x, y, w, h);
+          drawVehicleBadge(ctx, p, x, y, w);
+        });
+        // Traffic state chip on the tile
+        if (data.traffic) {
+          var chip = tile.querySelector('.traffic-state-chip');
+          if (!chip) {
+            chip = document.createElement('div');
+            chip.className = 'traffic-state-chip';
+            chip.style.cssText = 'position:absolute;left:8px;bottom:28px;z-index:5;font-size:10px;font-weight:700;padding:3px 7px;border-radius:3px;pointer-events:none;font-family:ui-monospace,monospace;';
+            tile.style.position = tile.style.position || 'relative';
+            tile.appendChild(chip);
+          }
+          chip.textContent = data.traffic.label || data.traffic.state;
+          chip.style.background = (data.traffic.color || '#2ed573') + 'cc';
+          chip.style.color = '#0b1220';
+        }
+      }
+    }
+  }
+
+  async function pushActiveFramesToYolo() {
+    if (!running || yoloBridgeBusy) return;
+    yoloBridgeBusy = true;
+    try {
+      var active = getActiveVideos();
+      if (!active.length) return;
+      // Round-robin cameras for faster per-feed updates
+      seqInferIndex = (seqInferIndex + 1) % active.length;
+      var a = active[seqInferIndex];
+      var dataUrl = videoToDataUrl(a.video, 512);
+      if (!dataUrl) return;
+      var conf = Math.max(0.25, Math.min(minConfidence, 0.35));
+      var r = await fetch(INFERENCE_BASE + '/detect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: dataUrl, camera_id: a.ch, read_plates: false, conf: conf })
+      });
+      var data = await r.json();
+      if (data && data.ok) {
+        var s = data.summary || {};
+        var mix = s.classes || {};
+        var mixTxt = Object.keys(mix).map(function (k) { return mix[k] + ' ' + k; }).join(' ');
+        var onceTxt = (s.scanned_total != null) ? (' · ' + s.scanned_total + ' unique') : '';
+        var stateTxt = (data.traffic && data.traffic.state) ? (' · ' + data.traffic.state) : '';
+        setYoloStatus(true, (mixTxt || ((s.vehicles) + ' veh') || 'online') + onceTxt + stateTxt);
+        applyYoloDetectionsToUi(a.ch, a.lat, a.lng, data, a.video);
+      } else {
+        setYoloStatus(false, (data && data.error) || 'error');
+      }
+    } catch (e) {
+      setYoloStatus(false, 'offline');
+    } finally {
+      yoloBridgeBusy = false;
+    }
+  }
+
+  // ---- Scan report (Traffic analysis card) ----
+  var scanReportBackend = false;
+
+  function camTitle(ch) {
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    var name = tile && tile.querySelector('.cam-label span:first-child');
+    return name ? name.textContent : '';
+  }
+
+  function corridorRow(seg, lv) {
+    return '<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--panel2);border-left:3px solid ' + lv.color + ';border-radius:4px;">' +
+      '<div style="flex:1;min-width:0;">' +
+        '<div style="font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(seg.name) + '</div>' +
+        '<div style="font-size:9px;color:var(--muted);font-family:ui-monospace,monospace;">' +
+          (seg.volume_vph || 0) + ' veh/h · ' + (seg.avg_speed_kmh != null ? seg.avg_speed_kmh + ' km/h' : 'speed n/a') +
+          (seg.counted ? ' · ' + seg.counted + ' counted' : '') +
+        '</div>' +
+      '</div>' +
+      '<div style="font-size:9px;font-weight:600;color:' + lv.color + ';white-space:nowrap;">' + escapeHtml(lv.label) + '</div>' +
+    '</div>';
+  }
+
+  function renderCorridorList(segments) {
+    var el = document.getElementById('congestionList');
+    if (!el) return;
+    el.innerHTML = (segments || []).map(function (seg) {
+      return corridorRow(seg, { color: seg.color || '#2ed573', label: seg.label || 'GREEN' });
+    }).join('');
+  }
+
+  function renderScanMix(mix) {
+    var el = document.getElementById('scanClassMix');
+    if (!el) return;
+    var keys = Object.keys(mix || {});
+    if (!keys.length) {
+      el.innerHTML = '<span style="font-size:9px;color:var(--muted);">No vehicles scanned yet</span>';
+      return;
+    }
+    el.innerHTML = keys.sort().map(function (k) {
+      var s = vehicleStyle(k);
+      return '<span style="font-size:9px;font-weight:600;font-family:ui-monospace,monospace;padding:2px 6px;border-radius:3px;' +
+        'border:1px solid ' + s.color + '55;background:' + s.color + '18;color:' + s.color + ';">' +
+        s.label + ' ' + mix[k] + '</span>';
+    }).join('');
+  }
+
+  function renderScanCameras(rows) {
+    var el = document.getElementById('scanCameraList');
+    if (!el) return;
+    if (!rows || !rows.length) {
+      el.innerHTML = '<span style="font-size:9px;color:var(--muted);">Start a camera and enable AI to populate scan results.</span>';
+      return;
+    }
+    el.innerHTML = rows.map(function (c) {
+      var speed = c.avg_speed_kmh != null ? c.avg_speed_kmh + ' km/h' : 'speed n/a';
+      var flow = c.vph ? c.vph + ' veh/h' : '—';
+      return '<div style="display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--panel2);border:1px solid var(--border);border-radius:4px;">' +
+        '<div style="flex:1;min-width:0;">' +
+          '<div style="font-size:10px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+            escapeHtml(c.camera_id) + ' · ' + escapeHtml(c.label || '') + '</div>' +
+          '<div style="font-size:9px;color:var(--muted);font-family:ui-monospace,monospace;">' +
+            c.counted_total + ' counted (in ' + c.counted_in + ' / out ' + c.counted_out + ') · ' + flow + '</div>' +
+        '</div>' +
+        '<div style="text-align:right;white-space:nowrap;">' +
+          '<div style="font-size:10px;font-weight:600;color:' + (c.avg_speed_kmh != null ? 'var(--ok,#2ed573)' : 'var(--muted)') + ';">' + speed + '</div>' +
+          '<div style="font-size:8px;color:var(--muted);">' + (c.calibration === 'road_plane' ? 'road-plane' : 'm/px') + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderScanReport(d) {
+    var totals = d.totals || {};
+    var scanned = totals.counted_total || 0;
+    if (!scanned) {
+      scanned = (d.cameras || []).reduce(function (n, c) { return n + (c.unique_tracks || 0); }, 0);
+    }
+    var el = document.getElementById('tiScanned'); if (el) el.textContent = scanned;
+    var av = document.getElementById('tiAvgSpeed');
+    if (av) av.textContent = totals.avg_speed_kmh != null ? Math.round(totals.avg_speed_kmh) : '—';
+    var hs = document.getElementById('tiHotspots');
+    if (hs) hs.textContent = (d.summary && d.summary.hotspots) || 0;
+    var sg = document.getElementById('tiSegments');
+    if (sg) sg.textContent = (d.segments || []).length;
+    var src = document.getElementById('scanReportSrc');
+    if (src) src.textContent = (d.engine || 'yolo11') + (d.yolo_ready ? ' · live' : ' · loading');
+    renderScanMix(totals.classes);
+    renderScanCameras(d.cameras);
+    renderCorridorList(d.segments);
+  }
+
+  // Offline fallback — report what the browser detector has scanned so far
+  function renderLocalScanReport() {
+    var mix = {};
+    var perCam = {};
+    var speeds = [];
+    scannedCarTracks.forEach(function (t) {
+      mix[t.class] = (mix[t.class] || 0) + 1;
+      var row = perCam[t.ch] || (perCam[t.ch] = {
+        camera_id: t.ch, label: camTitle(t.ch),
+        counted_total: 0, counted_in: 0, counted_out: 0, vph: 0,
+        avg_speed_kmh: null, calibration: 'm/px', unique_tracks: 0
+      });
+      row.counted_total++;
+      row.counted_in++;
+      row.unique_tracks++;
+      if (t.speed != null) speeds.push(t.speed);
+    });
+    var rows = Object.keys(perCam).map(function (k) { return perCam[k]; });
+    var el = document.getElementById('tiScanned'); if (el) el.textContent = scannedCarTracks.length;
+    var av = document.getElementById('tiAvgSpeed');
+    if (av) av.textContent = speeds.length ? Math.round(speeds.reduce(function (a, b) { return a + b; }, 0) / speeds.length) : '—';
+    var src = document.getElementById('scanReportSrc');
+    if (src) src.textContent = 'browser AI · no speed calibration';
+    renderScanMix(mix);
+    renderScanCameras(rows);
+  }
+
+  async function refreshTrafficAnalysis() {
+    try {
+      var r = await fetch(INFERENCE_BASE + '/analysis?window_s=60', { cache: 'no-store' });
+      var d = await r.json();
+      if (d && d.ok) {
+        scanReportBackend = true;
+        renderScanReport(d);
+        applyCongestionFromServer(d);
+        return;
+      }
+    } catch (e) {}
+    scanReportBackend = false;
+    renderLocalScanReport();
+  }
+
+  function applyCongestionFromServer(data) {
+    if (!data || !data.segments) return;
+    var hotspots = 0;
+    var worst = null;
+
+    data.segments.forEach(function (seg) {
+      var st = segmentState[seg.id];
+      if (congestionLayer && !st) {
+        // Create polyline if segment unknown locally
+        var line = L.polyline([seg.from, seg.to], { color: seg.color || '#2ed573', weight: 6, opacity: 0.85 }).addTo(congestionLayer);
+        line.bindPopup('<b>' + seg.name + '</b><br><span id="pop_' + seg.id + '">…</span>');
+        segmentState[seg.id] = { line: line, seg: { id: seg.id, name: seg.name, from: seg.from, to: seg.to, capacity: seg.capacity_vph, baseSpeed: seg.free_flow_kmh } };
+        st = segmentState[seg.id];
+      } else if (!st) {
+        segmentState[seg.id] = { line: null, seg: { id: seg.id, name: seg.name, from: seg.from, to: seg.to, capacity: seg.capacity_vph, baseSpeed: seg.free_flow_kmh } };
+        st = segmentState[seg.id];
+      }
+      var lv = { key: seg.key || 'free', color: seg.color || '#2ed573', label: seg.label || 'GREEN' };
+      if (st.line) st.line.setStyle({ color: lv.color, weight: lv.key === 'severe' ? 8 : 6 });
+      st.lastVolume = seg.volume_vph || 0;
+      st.lastSpeed = seg.avg_speed_kmh;
+      st.lastLevel = lv;
+      if (st.line) {
+        var localSeg = st.seg || seg;
+        localSeg.cameras = seg.cameras || localSeg.cameras || [];
+        st.line.setPopupContent(corridorPopupHtml(localSeg, st));
+      }
+      if (lv.key === 'severe' || lv.key === 'heavy') hotspots++;
+      var ratio = (seg.volume_vph || 0) / Math.max(1, seg.capacity_vph || 1000);
+      if (!worst || ratio > worst.ratio) worst = { seg: seg, ratio: ratio, lv: lv, speed: seg.avg_speed_kmh, volume: seg.volume_vph };
+    });
+
+    renderCorridorList(data.segments);
+    var segEl = document.getElementById('tiSegments'); if (segEl) segEl.textContent = data.segments.length;
+    var hotEl = document.getElementById('tiHotspots'); if (hotEl) hotEl.textContent = hotspots;
+
+    // Live Alerts from corridor avg-speed + volume (works even if map is closed)
+    publishCongestionAlerts(data);
+  }
+
+  function publishCongestionAlerts(data) {
+    if (rules.congestion === false) return;
+    (data.alerts || []).forEach(function (a) {
+      var ch = (a.cameras && a.cameras[0]) || a.camera_id || 'CH-CGN';
+      var lat = a.from ? a.from[0] : null;
+      var lng = a.from ? a.from[1] : null;
+      var segRef = segmentState[a.segment_id] && segmentState[a.segment_id].seg;
+      if (segRef) { lat = segRef.from[0]; lng = segRef.from[1]; }
+      var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+      if ((lat == null || lng == null) && tile) {
+        lat = parseFloat(tile.dataset.lat);
+        lng = parseFloat(tile.dataset.lng);
+        if (isNaN(lat)) lat = null;
+        if (isNaN(lng)) lng = null;
+      }
+      // Prefer structured server report (includes clear-road)
+      if (a.title || a.type) {
+        publishServerTrafficAlert(a, lat, lng, ch);
+        return;
+      }
+      var level = a.level === 'red' ? 'red' : (a.level === 'orange' ? 'orange' : (a.level === 'green' ? 'green' : 'yellow'));
+      var title = (a.priority || level === 'red' ? 'Severe traffic congestion' : 'Traffic congestion detected') +
+        ' - ' + (a.name || ch);
+      var detail = 'Avg speed: ' + (a.avg_speed_kmh != null ? a.avg_speed_kmh + ' km/h' : 'n/a') +
+        ' · Vehicle count: ' + (a.vehicles_now != null ? a.vehicles_now : (a.volume_vph || 0) + '/hr') +
+        ' · ' + (a.label || level.toUpperCase());
+      emitCongestionAlert(title, detail, lat, lng, ch, level, a.priority ? 30000 : 60000);
+    });
+
+    // Also report from each camera's scan totals: lots of cars + low average → Live Alerts
+    (data.cameras || []).forEach(function (cam) {
+      var n = Math.max(cam.vehicles_now || 0, 0);
+      var avg = cam.avg_speed_kmh;
+      var tile = document.querySelector('.cam-tile[data-ch="' + cam.camera_id + '"]');
+      var lat = tile ? parseFloat(tile.dataset.lat) : null;
+      var lng = tile ? parseFloat(tile.dataset.lng) : null;
+      if (isNaN(lat)) lat = null;
+      if (isNaN(lng)) lng = null;
+
+      // Explicit clear / empty from analysis
+      if (cam.traffic_state === 'empty' || (cam.has_traffic === false && (cam.vehicles_now || 0) === 0)) {
+        emitCongestionAlert(
+          'Road clear · ' + cam.camera_id,
+          'No traffic in view · scan idle',
+          lat, lng, cam.camera_id, 'green', 90000
+        );
+        return;
+      }
+      if (avg == null || n < 2) return;
+      var lv = congestionFromRoadCars(n, avg, freeFlowForCamera(cam.camera_id));
+      if (!lv || lv.key === 'green') return;
+      emitCongestionAlert(
+        (lv.key === 'red' ? 'Severe traffic congestion' : 'Traffic congestion detected') + ' - ' + cam.camera_id,
+        'Avg speed: ' + avg + ' km/h · Vehicle count: ' + n + ' · ' + lv.label,
+        lat, lng, cam.camera_id, lv.key, lv.key === 'red' ? 30000 : 50000
+      );
+    });
+  }
+
+  async function refreshAlertReports() {
+    try {
+      var r = await fetch(INFERENCE_BASE + '/alerts?limit=20', { cache: 'no-store' });
+      var data = await r.json();
+      if (!data || !data.ok) return;
+      (data.alerts || []).forEach(function (a) {
+        var ch = a.camera_id || (a.cameras && a.cameras[0]) || 'CH-CGN';
+        var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+        var lat = tile ? parseFloat(tile.dataset.lat) : null;
+        var lng = tile ? parseFloat(tile.dataset.lng) : null;
+        if (a.from) { lat = a.from[0]; lng = a.from[1]; }
+        if (isNaN(lat)) lat = null;
+        if (isNaN(lng)) lng = null;
+        publishServerTrafficAlert(a, lat, lng, ch);
+      });
+    } catch (e) {}
+  }
+
+  async function refreshCongestionFromBackend() {
+    try {
+      var r = await fetch(INFERENCE_BASE + '/congestion?window_s=30', { cache: 'no-store' });
+      var data = await r.json();
+      if (data && data.ok && data.segments && data.segments.length) {
+        if (data.yolo_ready) setYoloStatus(true, 'congestion live');
+        applyCongestionFromServer(data);
+        return;
+      }
+    } catch (e) {}
+    // Offline fallback — simulated corridor samples
+    sampleCongestion();
   }
 
   function sampleCongestion() {
@@ -1395,7 +2691,11 @@
     var listEl = document.getElementById('congestionList'); if (listEl) listEl.innerHTML = congestionListHtml;
     var segEl = document.getElementById('tiSegments'); if (segEl) segEl.textContent = roadSegments.length;
     var hotEl = document.getElementById('tiHotspots'); if (hotEl) hotEl.textContent = hotspots;
-    var avgEl = document.getElementById('tiAvgSpeed'); if (avgEl) avgEl.textContent = Math.round(totalSpeed / roadSegments.length);
+    // Never let simulated corridor speed overwrite a real scanned average
+    if (!scanReportBackend) {
+      var avgEl = document.getElementById('tiAvgSpeed');
+      if (avgEl) avgEl.textContent = Math.round(totalSpeed / roadSegments.length);
+    }
 
     // Prediction — extrapolate trend of worst segment
     var predEl = document.getElementById('congestionPredict');
@@ -1434,6 +2734,8 @@
       Object.keys(st_prevSevere).forEach(function (k) { if (Date.now() - st_prevSevere[k] > 60000) delete st_prevSevere[k]; });
     }
   }
+  window.clearCarTracks = clearCarTracks;
+  window.fitCarTracks = fitCarTracks;
   var st_prevSevere = {};
 
 
@@ -1450,6 +2752,9 @@
     tile.dataset.defaultSrc = BRAND_FEED;
     tile.dataset.dynamic = '1';
     tile.innerHTML =
+      '<button type="button" class="btn-expand" data-expand="' + escapeHtml(ch) + '" title="Maximize camera" aria-label="Maximize camera">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>' +
+      '</button>' +
       '<button type="button" class="btn-cfg" data-cfg="' + escapeHtml(ch) + '">Configure</button>' +
       '<button type="button" class="btn-remove" data-remove="' + escapeHtml(ch) + '" title="Remove tile">Remove</button>' +
       '<div class="cam-label"><span>' + escapeHtml(title) + '</span><span class="status-led off"></span></div>' +
@@ -1516,6 +2821,11 @@
 
   function teardownCh(ch) {
     teardownBrandFeed(ch);
+    if (vdoWatchByCh[ch]) {
+      clearTimeout(vdoWatchByCh[ch].startup);
+      clearInterval(vdoWatchByCh[ch].freeze);
+      delete vdoWatchByCh[ch];
+    }
     if (hlsByCh[ch]) { try { hlsByCh[ch].destroy(); } catch (e) {} hlsByCh[ch] = null; }
     if (vdoByCh[ch]) {
       try { vdoByCh[ch].sdk.stopViewing(vdoByCh[ch].streamID); } catch (e) {}
@@ -1525,6 +2835,10 @@
     if (ch === 'CH-01' && stream01) {
       stream01.getTracks().forEach(function (t) { t.stop(); });
       stream01 = null;
+    }
+    if (localStreamsByCh[ch]) {
+      localStreamsByCh[ch].getTracks().forEach(function (t) { t.stop(); });
+      delete localStreamsByCh[ch];
     }
     var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
     if (!tile) return;
@@ -1729,6 +3043,12 @@
     tile.querySelector('video').style.display = '';
     recountLive();
     logLine(ch + ' online ' + (label || ''));
+    if (mapInitialized) refreshMapMarkers();
+    // Attach audio bang detector when stream has audio tracks (device camera)
+    try {
+      var v = tile.querySelector('video');
+      if (v && v.srcObject) attachAudioBangFromStream(v.srcObject, ch);
+    } catch (e) {}
   }
 
   function onStreamFail(tile, ch, msg) {
@@ -1740,6 +3060,224 @@
     tile.querySelector('.status-led').classList.add('off');
     recountLive();
     logLine(ch + ' fail: ' + (msg || ''));
+    if (mapInitialized) refreshMapMarkers();
+  }
+
+  function waitForLiveVideo(videoEl, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        cleanup();
+        reject(new Error('no video frames'));
+      }, timeoutMs || 12000);
+
+      function cleanup() {
+        videoEl.removeEventListener('loadeddata', onReady);
+        videoEl.removeEventListener('playing', onReady);
+        videoEl.removeEventListener('error', onErr);
+      }
+      function onReady() {
+        if (done) return;
+        if (!videoEl.videoWidth || videoEl.readyState < 2) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        resolve(true);
+      }
+      function onErr() {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        reject(new Error('video error'));
+      }
+      videoEl.addEventListener('loadeddata', onReady);
+      videoEl.addEventListener('playing', onReady);
+      videoEl.addEventListener('error', onErr);
+      if (videoEl.videoWidth && videoEl.readyState >= 2 && !videoEl.paused) onReady();
+    });
+  }
+
+  function clearVdoWatch(ch) {
+    if (!vdoWatchByCh[ch]) return;
+    clearTimeout(vdoWatchByCh[ch].startup);
+    clearInterval(vdoWatchByCh[ch].freeze);
+    delete vdoWatchByCh[ch];
+  }
+
+  function startVdoFreezeWatch(ch, tile, videoEl, config) {
+    clearVdoWatch(ch);
+    var lastW = 0;
+    var lastT = 0;
+    var lastCurrent = -1;
+    var stalledHits = 0;
+    vdoWatchByCh[ch] = {
+      startup: setTimeout(function () {
+        if (!videoEl.videoWidth || videoEl.readyState < 2) {
+          onStreamFail(tile, ch, 'VDO connected but no video frames — check phone push is live');
+        }
+      }, 15000),
+      freeze: setInterval(function () {
+        if (!videoEl || videoEl.style.display === 'none') return;
+        var w = videoEl.videoWidth || 0;
+        var t = videoEl.currentTime || 0;
+        if (w > 0 && t > lastCurrent + 0.05) {
+          stalledHits = 0;
+          lastCurrent = t;
+          lastW = w;
+          lastT = Date.now();
+          return;
+        }
+        // Same dimensions forever with frozen currentTime = stalled stream
+        if (w > 0 && Math.abs(t - lastCurrent) < 0.01) {
+          stalledHits++;
+        } else if (!w) {
+          stalledHits++;
+        }
+        if (stalledHits >= 6) {
+          stalledHits = 0;
+          logLine(ch + ' VDO frozen — reconnecting');
+          setIpPill(ch, 'VDO reconnecting…');
+          connectChannel(ch, config);
+        }
+        lastW = w;
+        lastT = Date.now();
+      }, 2000)
+    };
+  }
+
+  function attachLocalDeviceCamera(ch, tile, videoEl, facing) {
+    var face = facing || (useRearCamera ? 'environment' : 'user');
+    setIpPill(ch, face === 'environment' ? 'Device back camera' : 'Device front camera');
+    var constraints = {
+      audio: ch === 'CH-01',
+      video: {
+        facingMode: { ideal: face },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 24, max: 30 }
+      }
+    };
+    return navigator.mediaDevices.getUserMedia(constraints).then(function (s) {
+      if (ch === 'CH-01') stream01 = s;
+      localStreamsByCh[ch] = s;
+      videoEl.srcObject = s;
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+      videoEl.autoplay = true;
+      return videoEl.play().then(function () {
+        return waitForLiveVideo(videoEl, 8000);
+      }).then(function () {
+        onStreamOk(tile, ch, 'camera · ' + face);
+        resizeAllCanvases();
+      });
+    }).catch(function (e) {
+      // Retry without audio, and with softer facing constraint
+      return navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: face, width: { ideal: 960 }, height: { ideal: 540 } }
+      }).then(function (s) {
+        if (ch === 'CH-01') stream01 = s;
+        localStreamsByCh[ch] = s;
+        videoEl.srcObject = s;
+        videoEl.muted = true;
+        return videoEl.play();
+      }).then(function () {
+        return waitForLiveVideo(videoEl, 8000);
+      }).then(function () {
+        onStreamOk(tile, ch, 'camera · ' + face);
+        resizeAllCanvases();
+      });
+    }).catch(function (e) {
+      onStreamFail(tile, ch, e && e.message ? e.message : 'camera denied');
+    });
+  }
+
+  function connectVdoChannel(ch, tile, videoEl, url, config) {
+    if (typeof VDONinjaSDK === 'undefined') {
+      onStreamFail(tile, ch, 'VDO.Ninja SDK not loaded');
+      return;
+    }
+    var u;
+    try { u = new URL(url); } catch (e) {
+      onStreamFail(tile, ch, 'Bad VDO link');
+      return;
+    }
+    var sid = u.searchParams.get('view') || u.searchParams.get('streamid') || u.searchParams.get('push') || u.searchParams.get('id');
+    if (!sid && u.hash) sid = u.hash.replace(/^#/, '');
+    if (!sid) {
+      onStreamFail(tile, ch, 'VDO link needs ?view=STREAM_ID');
+      return;
+    }
+    setIpPill(ch, 'VDO.Ninja view=' + sid + ' · waiting…');
+
+    var sdk = new VDONinjaSDK({ salt: 'vdo.ninja', debug: false });
+    vdoByCh[ch] = { sdk: sdk, streamID: sid, config: config };
+    var gotVideo = false;
+
+    function attachTrack(track) {
+      if (!track) return;
+      // Prefer a fresh MediaStream so the video element restarts cleanly
+      var ms = videoEl.srcObject instanceof MediaStream ? videoEl.srcObject : new MediaStream();
+      try {
+        // Replace same-kind tracks to avoid stuck first-frame
+        ms.getTracks().forEach(function (t) {
+          if (t.kind === track.kind) {
+            try { ms.removeTrack(t); } catch (e) {}
+            try { t.stop(); } catch (e2) {}
+          }
+        });
+        ms.addTrack(track);
+      } catch (e) {
+        ms = new MediaStream([track]);
+      }
+      videoEl.srcObject = ms;
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+      videoEl.autoplay = true;
+      videoEl.play().catch(function () {});
+
+      if (track.kind !== 'video') return;
+      waitForLiveVideo(videoEl, 12000).then(function () {
+        gotVideo = true;
+        setIpPill(ch, 'VDO.Ninja view=' + sid);
+        onStreamOk(tile, ch, 'VDO live');
+        resizeAllCanvases();
+        startVdoFreezeWatch(ch, tile, videoEl, config);
+      }).catch(function () {
+        if (!gotVideo) {
+          onStreamFail(tile, ch, 'VDO track arrived but frames frozen/black');
+        }
+      });
+    }
+
+    sdk.addEventListener('track', function (ev) {
+      if (!ev || !ev.detail || !ev.detail.track) return;
+      attachTrack(ev.detail.track);
+    });
+    sdk.addEventListener('error', function () {
+      onStreamFail(tile, ch, 'VDO error');
+    });
+
+    Promise.resolve(sdk.quickView({ streamID: sid, audio: false, video: true })).then(function () {
+      logLine(ch + ' VDO view start: ' + sid);
+    }).catch(function (e) {
+      onStreamFail(tile, ch, 'VDO connect failed');
+      logLine('VDO error: ' + (e && e.message ? e.message : e));
+    });
+
+    // Startup watchdog if no track ever arrives
+    clearVdoWatch(ch);
+    vdoWatchByCh[ch] = {
+      startup: setTimeout(function () {
+        if (!gotVideo && (!videoEl.videoWidth || videoEl.readyState < 2)) {
+          onStreamFail(tile, ch, 'VDO timeout — phone push not sending video');
+        }
+      }, 16000),
+      freeze: null
+    };
   }
 
   function connectChannel(ch, config) {
@@ -1748,22 +3286,17 @@
     teardownCh(ch);
     var v = tile.querySelector('video');
     var store = loadStore();
-    store[ch] = config || store[ch];
+    config = config || store[ch] || {};
+    store[ch] = config;
     saveStore(store);
 
-    if (ch === 'CH-01' && config && config.mode === 'camera') {
-      setIpPill(ch, 'Device camera');
-      navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: useRearCamera ? { ideal: 'environment' } : 'user' } }).
-        then(function (s) {
-          stream01 = s;
-          v.srcObject = s;
-          return v.play();
-        }).then(function () { onStreamOk(tile, ch, 'camera'); resizeAllCanvases(); }).
-        catch(function (e) { onStreamFail(tile, ch, e.message); });
+    if (config && config.mode === 'camera') {
+      var facing = config.facing || (useRearCamera ? 'environment' : 'user');
+      attachLocalDeviceCamera(ch, tile, v, facing);
       return;
     }
 
-    var url = config && config.mode === 'camera' && ch === 'CH-01' ? '' : (config && config.url) || buildUrl(config.fullUrl, config.ip, config.port, config.path);
+    var url = (config && config.url) || buildUrl(config.fullUrl, config.ip, config.port, config.path);
     if (!url && ch !== 'CH-01') {
       url = tile.dataset.defaultSrc || '';
     }
@@ -1778,46 +3311,8 @@
     }
 
     // VDO.Ninja viewer links are WebRTC; they won't play as a normal <video src="..."> URL.
-    // If user pastes a VDO.Ninja link (e.g. https://vdo.ninja/?view=STREAMID), use VDONinjaSDK to get a MediaStream.
-    if (url && url.indexOf('vdo.ninja') !== -1) {
-      try {
-        if (typeof VDONinjaSDK === 'undefined') {
-          onStreamFail(tile, ch, 'VDO.Ninja SDK not loaded');
-          return;
-        }
-        var u = new URL(url);
-        var sid = u.searchParams.get('view') || u.searchParams.get('streamid') || u.searchParams.get('push') || u.searchParams.get('id');
-        if (!sid) {
-          onStreamFail(tile, ch, 'VDO link needs ?view=STREAM_ID');
-          return;
-        }
-        setIpPill(ch, 'VDO.Ninja view=' + sid);
-
-        var sdk = new VDONinjaSDK({ salt: 'vdo.ninja', debug: false });
-        vdoByCh[ch] = { sdk: sdk, streamID: sid };
-
-        sdk.addEventListener('track', function (ev) {
-          if (!ev || !ev.detail || !ev.detail.track) return;
-          if (!v.srcObject) v.srcObject = new MediaStream();
-          try { v.srcObject.addTrack(ev.detail.track); } catch (e) {}
-          v.play().catch(function () {});
-          onStreamOk(tile, ch, 'VDO');
-          resizeAllCanvases();
-        });
-        sdk.addEventListener('error', function () {
-          onStreamFail(tile, ch, 'VDO error');
-        });
-
-        // quickView handles connect + view
-        Promise.resolve(sdk.quickView({ streamID: sid, audio: false, video: true })).then(function () {
-          logLine(ch + ' VDO view start: ' + sid);
-        }).catch(function (e) {
-          onStreamFail(tile, ch, 'VDO connect failed');
-          logLine('VDO error: ' + (e && e.message ? e.message : e));
-        });
-      } catch (e) {
-        onStreamFail(tile, ch, 'Bad VDO link');
-      }
+    if (url && /vdo\.ninja/i.test(url)) {
+      connectVdoChannel(ch, tile, v, url, config);
       return;
     }
 
@@ -1826,13 +3321,24 @@
     if (url.indexOf('.m3u8') >= 0 || url.indexOf('m3u8') >= 0) {
       var h = attachHls(v, url);
       if (h) hlsByCh[ch] = h;
-      v.play().then(function () { onStreamOk(tile, ch, 'HLS'); resizeAllCanvases(); }).catch(function () { onStreamFail(tile, ch, 'HLS play'); });
+      v.play().then(function () {
+        return waitForLiveVideo(v, 10000);
+      }).then(function () {
+        onStreamOk(tile, ch, 'HLS');
+        resizeAllCanvases();
+      }).catch(function () { onStreamFail(tile, ch, 'HLS play'); });
       if (h && typeof Hls !== 'undefined') h.on(Hls.Events.ERROR, function (_, data) { if (data.fatal) onStreamFail(tile, ch, 'HLS fatal'); });
     } else {
       v.srcObject = null;
       v.src = url;
       v.loop = true;
-      v.play().then(function () { onStreamOk(tile, ch, 'HTTP'); resizeAllCanvases(); }).catch(function () { onStreamFail(tile, ch, 'HTTP/CORS'); });
+      v.muted = true;
+      v.play().then(function () {
+        return waitForLiveVideo(v, 10000);
+      }).then(function () {
+        onStreamOk(tile, ch, 'HTTP');
+        resizeAllCanvases();
+      }).catch(function () { onStreamFail(tile, ch, 'HTTP/CORS'); });
     }
     v.onerror = function () { onStreamFail(tile, ch, 'video error'); };
   }
@@ -1852,11 +3358,14 @@
       if (!tile) return;
       var def = tile.dataset.defaultSrc || BRAND_FEED;
       var c = store[ch];
+      if (c && c.mode === 'camera') {
+        connectChannel(ch, c);
+        return;
+      }
       if (ch === 'CH-01') {
-        if (c && c.mode === 'camera') connectChannel(ch, c);
-        else if (c && c.url) connectChannel(ch, c);
+        if (c && c.url) connectChannel(ch, c);
         else if (c && (c.ip || c.fullUrl)) connectChannel(ch, Object.assign({ mode: 'url', url: buildUrl(c.fullUrl, c.ip, c.port, c.path) }, c));
-        else connectChannel(ch, { mode: 'camera' });
+        else connectChannel(ch, { mode: 'camera', facing: useRearCamera ? 'environment' : 'user' });
       } else {
         if (c && (c.url || c.ip || c.fullUrl)) {
           var url = migrateStoredUrl(c.url || buildUrl(c.fullUrl, c.ip, c.port, c.path));
@@ -1904,36 +3413,297 @@
     return 'NS-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
   }
 
-  function addAlert(title, detail, ruleKey, lat, lng, chLabel) {
-    if (ruleKey && rules[ruleKey] === false) return;
+  function addAlert(title, detail, ruleKey, lat, lng, chLabel, level) {
+    if (ruleKey && rules[ruleKey] === false) return null;
+    // collision_audio also gated by accident if both off — already own key
     alertCount++;
     mAlerts.textContent = alertCount;
+    var alertsMeta = document.getElementById('alertsCardMeta');
+    if (alertsMeta) alertsMeta.textContent = alertCount + ' active · open queue';
     var id = nextIncidentId();
-    document.getElementById('incidentId').textContent = 'Incident: ' + id;
-    if (lat != null && lng != null) setIncidentGps(lat, lng, chLabel || '');
+    var incidentEl = document.getElementById('incidentId');
+    if (incidentEl) incidentEl.textContent = 'Incident: ' + id;
+    if (lat != null && lng != null) {
+      setIncidentGps(lat, lng, chLabel || '');
+      addIncidentPin(id, ruleKey || 'other', lat, lng, chLabel || '', title);
+    }
     var empty = document.getElementById('alertsEmpty');
     if (empty) empty.style.display = 'none';
     var div = document.createElement('div');
-    div.className = 'alert-box';
+    var lvl = (level || (ruleKey === 'congestion' ? 'orange' : (ruleKey === 'fire' || ruleKey === 'accident' || ruleKey === 'collision_audio' ? 'red' : '')) || '').toLowerCase();
+    div.className = 'alert-box' + (lvl ? ' level-' + lvl : '');
+    div.setAttribute('data-alert-id', id);
+    if (chLabel) div.setAttribute('data-ch', chLabel);
+    if (lat != null) div.setAttribute('data-lat', lat);
+    if (lng != null) div.setAttribute('data-lng', lng);
     div.innerHTML = '<strong>' + escapeHtml(title) + '</strong><div class="meta">' + escapeHtml(detail || '') + ' · ' + escapeHtml(id) + '</div>';
+    div.addEventListener('click', function () {
+      highlightAlertById(id);
+      if (lat != null && lng != null && map) map.flyTo([lat, lng], Math.max(map.getZoom(), 12), { duration: 0.6 });
+      if (chLabel) {
+        var tile = document.querySelector('.cam-tile[data-ch="' + chLabel + '"]');
+        if (tile) setSelectedTile(tile);
+      }
+    });
     alertsEl.prepend(div);
     while (alertsEl.children.length > 16) alertsEl.removeChild(alertsEl.lastChild);
     addTimeline('Alert', title + (detail ? ' — ' + detail : ''), true);
     logLine('ALERT ' + id + ' ' + title);
-    if (rules.dispatch && (ruleKey === 'atm' || ruleKey === 'fire' || ruleKey === 'weapon' || ruleKey === 'violence' || ruleKey === 'accident')) {
+    if (rules.dispatch && (ruleKey === 'atm' || ruleKey === 'fire' || ruleKey === 'weapon' || ruleKey === 'violence' || ruleKey === 'accident' || ruleKey === 'collision_audio' || (ruleKey === 'congestion' && lvl === 'red'))) {
       addTimeline('Dispatch', 'Auto-dispatch ' + id + ' (' + (ruleKey || 'event') + ')');
       logLine('AUTO-DISPATCH queued for ' + id);
     }
+    return id;
+  }
+
+  /** Average km/h of cars currently on the road (only samples with a measured speed). */
+  function avgRoadSpeed(vehicles) {
+    var speeds = [];
+    (vehicles || []).forEach(function (p) {
+      var s = p.speed_kmh != null ? p.speed_kmh : p.speed;
+      if (s != null && !isNaN(s) && s >= 0) speeds.push(Number(s));
+    });
+    if (!speeds.length) return null;
+    return Math.round((speeds.reduce(function (a, b) { return a + b; }, 0) / speeds.length) * 10) / 10;
+  }
+
+  /**
+   * Congestion = lots of cars on the road + their average km/h is too low.
+   * count === 0 → clear road; with speed, grade free → severe.
+   */
+  function congestionFromRoadCars(vehicleCount, avgKmh, freeFlowKmh, stoppedCount) {
+    var free = freeFlowKmh || 60;
+    var count = vehicleCount || 0;
+    var avg = avgKmh;
+    var stopped = stoppedCount || 0;
+
+    if (count <= 0) {
+      return { key: 'green', state: 'empty', label: 'CLEAR · NO TRAFFIC', color: '#2ed573' };
+    }
+
+    // Density-only fallback when speed not ready yet
+    if (avg == null || isNaN(avg)) {
+      if (count >= 6 || stopped >= 4) return { key: 'orange', state: 'heavy', label: 'ORANGE · HEAVY TRAFFIC', color: '#ffa502' };
+      if (count >= 4) return { key: 'yellow', state: 'moderate', label: 'YELLOW · MODERATE', color: '#ffd93d' };
+      return { key: 'green', state: 'free', label: 'GREEN · FREE FLOW', color: '#2ed573' };
+    }
+
+    var speedRatio = Math.max(0.05, Math.min(1.2, avg / Math.max(1, free)));
+    var lots = count >= 5;
+    var busy = count >= 3;
+    var queue = stopped >= Math.max(2, Math.round(count * 0.5));
+
+    if ((avg <= 15 && busy) || (queue && count >= 4 && avg <= 20)) {
+      return { key: 'red', state: 'severe', label: 'RED · SEVERE CONGESTION', color: '#ff4757' };
+    }
+    if ((lots && avg <= 35) || (busy && avg <= 30) || (count >= 2 && avg <= 20) || (queue && count >= 3)) {
+      return { key: 'orange', state: 'heavy', label: 'ORANGE · HEAVY TRAFFIC', color: '#ffa502' };
+    }
+    if ((busy && speedRatio < 0.65) || (lots && speedRatio < 0.75) || (avg <= 40 && busy)) {
+      return { key: 'yellow', state: 'moderate', label: 'YELLOW · MODERATE', color: '#ffd93d' };
+    }
+    return { key: 'green', state: 'free', label: 'GREEN · FREE FLOW', color: '#2ed573' };
+  }
+
+  function freeFlowForCamera(ch) {
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    var segId = null;
+    if (tile && tile.dataset.segment) segId = tile.dataset.segment;
+    if (segId && segmentState[segId] && segmentState[segId].seg) {
+      return segmentState[segId].seg.baseSpeed || segmentState[segId].seg.free_flow_kmh || 60;
+    }
+    if (/CH-03|MR3|highway/i.test(ch + ' ' + camTitle(ch))) return 100;
+    return 60;
+  }
+
+  function rememberRoadSample(ch, avg, count) {
+    var hist = roadSpeedHistory[ch] || (roadSpeedHistory[ch] = []);
+    hist.push({ t: Date.now(), avg: avg, count: count });
+    while (hist.length > 12) hist.shift();
+    var withSpeed = hist.filter(function (h) { return h.avg != null; });
+    if (!withSpeed.length) return { avg: null, count: count };
+    var rollAvg = withSpeed.reduce(function (a, h) { return a + h.avg; }, 0) / withSpeed.length;
+    var rollCount = Math.round(hist.reduce(function (a, h) { return a + h.count; }, 0) / hist.length);
+    return { avg: Math.round(rollAvg * 10) / 10, count: Math.max(count, rollCount) };
+  }
+
+  function emitCongestionAlert(title, detail, lat, lng, ch, level, cooldownMs) {
+    var key = (ch || 'NET') + ':' + (level || 'orange');
+    var now = Date.now();
+    if (congestionAlertCooldown[key] && now - congestionAlertCooldown[key] < (cooldownMs || 45000)) return false;
+    congestionAlertCooldown[key] = now;
+    addAlert(title, detail, 'congestion', lat, lng, ch, level);
+    bumpEvent();
+    return true;
+  }
+
+  /**
+   * After each scan: report traffic OR clear road into Live Alerts.
+   * Uses server traffic_state when present; otherwise grades from count + avg km/h.
+   */
+  function evaluateRoadCongestionAlert(ch, vehicles, lat, lng, summary, traffic) {
+    if (rules.congestion === false) return null;
+    var list = (vehicles || []).filter(function (p) {
+      var c = cls(p);
+      return c === 'car' || c === 'truck' || c === 'bus' || c === 'motorcycle' || c === 'motorbike' || c === 'bicycle' || c === 'vehicle';
+    });
+    var count = list.length;
+    if (summary && summary.vehicles != null) count = Math.max(count, Number(summary.vehicles) || 0);
+    var stopped = list.filter(function (p) { return p.stopped; }).length;
+    if (summary && summary.stopped != null) stopped = Math.max(stopped, Number(summary.stopped) || 0);
+
+    var frameAvg = avgRoadSpeed(list);
+    if (frameAvg == null && summary && summary.avg_speed_kmh != null) {
+      frameAvg = Number(summary.avg_speed_kmh);
+    }
+
+    var rolled = rememberRoadSample(ch, frameAvg, count);
+    var avg = rolled.avg != null ? rolled.avg : frameAvg;
+    var n = Math.max(count, rolled.count || 0);
+
+    var lv = congestionFromRoadCars(n, avg, freeFlowForCamera(ch), stopped);
+    if (traffic && traffic.state) {
+      var map = { empty: 'green', free: 'green', moderate: 'yellow', heavy: 'orange', severe: 'red' };
+      lv = {
+        key: map[traffic.state] || lv.key,
+        state: traffic.state,
+        label: traffic.label || (lv && lv.label),
+        color: traffic.color || (lv && lv.color)
+      };
+    }
+    if (!lv) return null;
+
+    var prev = yoloLastTraffic[ch] && yoloLastTraffic[ch].state;
+    yoloLastTraffic[ch] = { state: lv.state || lv.key, label: lv.label, color: lv.color };
+
+    // Clear-road report when traffic eases or road is empty after having traffic
+    if (lv.state === 'empty' || (lv.key === 'green' && n === 0)) {
+      if (prev && prev !== 'empty' && prev !== 'free') {
+        emitCongestionAlert(
+          'Road clear — traffic eased · ' + ch,
+          'No congestion · vehicles: ' + n,
+          lat, lng, ch, 'green', 60000
+        );
+      }
+      return lv;
+    }
+
+    if (lv.key === 'green') return lv;
+
+    var title = (lv.key === 'red' ? 'Severe traffic congestion' :
+      lv.key === 'orange' ? 'Traffic congestion detected' :
+      'Traffic slowing') + ' · ' + ch;
+    var detail = 'Avg speed: ' + (avg != null ? avg + ' km/h' : 'n/a') +
+      ' · Vehicle count: ' + n +
+      (stopped ? ' · ' + stopped + ' stopped' : '') +
+      ' · ' + lv.label;
+    var cool = lv.key === 'yellow' ? 70000 : (lv.key === 'red' ? 25000 : 40000);
+    emitCongestionAlert(title, detail, lat, lng, ch, lv.key, cool);
+    return lv;
   }
 
   function bumpEvent() { eventCount++; mEvents.textContent = eventCount; }
 
+  // Distinct colour per vehicle type so a bus/truck reads differently from a car mid-crossing
+  var VEHICLE_STYLE = {
+    car:        { color: '#ffa502', label: 'CAR' },
+    truck:      { color: '#ff6b81', label: 'TRUCK' },
+    bus:        { color: '#ffd93d', label: 'BUS' },
+    motorcycle: { color: '#2ed573', label: 'MOTORBIKE' },
+    motorbike:  { color: '#2ed573', label: 'MOTORBIKE' },
+    bicycle:    { color: '#00e5b0', label: 'BICYCLE' },
+    vehicle:    { color: '#ffa502', label: 'VEHICLE' },
+    person:     { color: '#00c8ff', label: 'PERSON' }
+  };
+
+  function vehicleStyle(cls) {
+    return VEHICLE_STYLE[(cls || '').toLowerCase()] || { color: '#ff4757', label: (cls || '?').toUpperCase() };
+  }
+
   function colorForClass(cls) {
-    var c = (cls || '').toLowerCase();
-    if (c === 'person') return '#00c8ff';
-    if (c === 'car' || c === 'truck' || c === 'bus') return '#ffa502';
-    if (c === 'bicycle' || c === 'motorcycle') return '#2ed573';
-    return '#ff4757';
+    return vehicleStyle(cls).color;
+  }
+
+  /** Map model aliases → car / truck / bus / motorcycle / bicycle. */
+  function canonicalVehicleClass(name) {
+    var c = String(name || '').toLowerCase().trim();
+    if (c === 'motorbike' || c === 'moped' || c === 'scooter' || c === 'bike') return 'motorcycle';
+    if (c === 'lorry' || c === 'pickup' || c === 'pick-up') return 'truck';
+    if (c === 'van' || c === 'suv' || c === 'automobile') return 'car';
+    if (c === 'coach' || c === 'minibus') return 'bus';
+    if (c === 'bicycle' || c === 'cycle') return 'bicycle';
+    if (c === 'car' || c === 'truck' || c === 'bus' || c === 'motorcycle' || c === 'vehicle' || c === 'person') return c;
+    return c;
+  }
+
+  /**
+   * COCO / EfficientDet often call aerial motorbikes "car".
+   * Refine using box size + aspect so the badge shows CAR / TRUCK / MOTORBIKE correctly.
+   */
+  function refineVehicleClass(p, vw, vh) {
+    var c = canonicalVehicleClass(p.class);
+    if (!p.bbox || !vw || !vh) return c || 'vehicle';
+    var bw = Math.max(1, p.bbox[2]);
+    var bh = Math.max(1, p.bbox[3]);
+    var area = (bw * bh) / (vw * vh);
+    var ar = bh / bw; // >1 = tall, <1 = wide
+
+    // Already a specific non-car class from the model — keep it
+    if (c === 'motorcycle' || c === 'bicycle' || c === 'truck' || c === 'bus' || c === 'person') return c;
+
+    // Mis-tagged as car/vehicle: small + elongated → motorbike
+    if (c === 'car' || c === 'vehicle' || !c) {
+      if (area < 0.018 && (ar > 1.25 || ar < 0.55)) return 'motorcycle';
+      if (area < 0.01) return 'motorcycle';
+      // Large footprint → truck / bus
+      if (area >= 0.10) return 'truck';
+      if (area >= 0.065 && ar > 1.45) return 'bus';
+      return 'car';
+    }
+    return c;
+  }
+
+  function normalizeVehicleDetections(predictions, videoEl) {
+    var vw = videoEl ? (videoEl.videoWidth || 0) : 0;
+    var vh = videoEl ? (videoEl.videoHeight || 0) : 0;
+    return (predictions || []).map(function (p) {
+      var out = {
+        class: refineVehicleClass(p, vw, vh),
+        score: p.score,
+        bbox: p.bbox,
+        track_id: p.track_id,
+        speed_kmh: p.speed_kmh,
+        plate: p.plate
+      };
+      return out;
+    });
+  }
+
+  function detectionLabel(p) {
+    var style = vehicleStyle(p.class);
+    var parts = [style.label];
+    if (p.track_id != null) parts.push('#' + p.track_id);
+    if (p.speed_kmh != null) parts.push(p.speed_kmh + ' km/h');
+    else if (p.score != null) parts.push(Math.round(p.score * 100) + '%');
+    if (p.plate) parts.push(p.plate);
+    return parts.join(' · ');
+  }
+
+  // Draws the type badge above the box so the operator can tell bus vs truck vs car while it crosses
+  function drawVehicleBadge(ctx, p, x, y, w) {
+    var style = vehicleStyle(p.class);
+    var text = detectionLabel(p);
+    ctx.font = '700 11px system-ui';
+    var padX = 6;
+    var boxW = Math.min(Math.max(ctx.measureText(text).width + padX * 2, 54), Math.max(w, 120));
+    var boxH = 17;
+    var by = y - boxH - 2;
+    if (by < 0) by = y + 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.78)';
+    ctx.fillRect(x, by, boxW, boxH);
+    ctx.fillStyle = style.color;
+    ctx.fillRect(x, by, 3, boxH);
+    ctx.fillText(text, x + padX, by + 12);
   }
 
   function normalizeMpDetections(result) {
@@ -1954,8 +3724,9 @@
     var vw = videoEl.videoWidth, vh = videoEl.videoHeight, cw = canvas.width, chh = canvas.height;
     if (!vw || !vh) return;
     var scaleX = cw / vw, scaleY = chh / vh;
-    var roi = getAtmRoi(channelId);
-    if (roi && rules.atm) {
+    // ATM ROI is off for traffic control — only draw if the ATM rule is explicitly enabled
+    var roi = rules.atm ? getAtmRoi(channelId) : null;
+    if (roi) {
       var rx = roi[0] * cw, ry = roi[1] * chh, rw = roi[2] * cw, rh = roi[3] * chh;
       ctx.save();
       ctx.strokeStyle = 'rgba(255, 77, 79, 0.9)';
@@ -1969,18 +3740,14 @@
       ctx.fillText('ATM ROI', rx + 4, Math.max(12, ry - 4));
       ctx.restore();
     }
-    predictions.filter(function (p) { return p.score >= minConfidence; }).forEach(function (p) {
+    var refined = normalizeVehicleDetections(predictions, videoEl);
+    refined.filter(function (p) { return p.score >= Math.min(minConfidence, 0.35); }).forEach(function (p) {
       var x = p.bbox[0], y = p.bbox[1], w = p.bbox[2], h = p.bbox[3];
       var color = colorForClass(p.class);
       ctx.strokeStyle = color;
       ctx.lineWidth = 2;
       ctx.strokeRect(x * scaleX, y * scaleY, w * scaleX, h * scaleY);
-      var label = p.class + ' ' + (p.score * 100).toFixed(0) + '%';
-      ctx.fillStyle = 'rgba(0,0,0,0.7)';
-      ctx.fillRect(x * scaleX, y * scaleY - 16, ctx.measureText(label).width + 8, 16);
-      ctx.fillStyle = color;
-      ctx.font = '10px system-ui';
-      ctx.fillText(label, x * scaleX + 4, y * scaleY - 4);
+      drawVehicleBadge(ctx, p, x * scaleX, y * scaleY, w * scaleX);
     });
   }
 
@@ -2051,7 +3818,8 @@
     }
   }
 
-  var OC_CLASSES = ['car'];
+  var OC_CLASSES = ['vehicle'];
+  var OC_VEHICLE_CLASSES = ['car', 'truck', 'bus', 'motorcycle', 'bicycle', 'vehicle'];
   var objCount = { now: {}, sum: {}, chPrev: {} };
   OC_CLASSES.forEach(function(k){ objCount.now[k]=0; objCount.sum[k]=0; });
 
@@ -2071,23 +3839,28 @@
     var b = document.getElementById('ocVehSum'); if (b) b.textContent = vehSum;
     // Drive the "Vehicles detected" KPI from cumulative car count only
     if (typeof mEvents !== 'undefined' && mEvents) mEvents.textContent = vehSum;
+    refreshCarTrackStat();
   }
 
   function updateObjectCounts(ch, predictions, th) {
-    var perCh = {};
-    OC_CLASSES.forEach(function(k){ perCh[k]=0; });
+    var perCh = { vehicle: 0 };
     for (var i=0;i<predictions.length;i++) {
       var p = predictions[i];
       if (p.score < th) continue;
       var c = cls(p);
-      if (perCh.hasOwnProperty(c)) perCh[c]++;
+      if (OC_VEHICLE_CLASSES.indexOf(c) >= 0) perCh.vehicle++;
     }
     objCount.chPrev[ch] = objCount.chPrev[ch] || {};
     var prev = objCount.chPrev[ch];
+    var newlyEntered = 0;
     OC_CLASSES.forEach(function(k){
-      var cur = perCh[k];
+      var cur = perCh[k] || 0;
       var was = prev[k] || 0;
-      if (cur > was) objCount.sum[k] += (cur - was);
+      if (cur > was) {
+        var delta = cur - was;
+        objCount.sum[k] += delta;
+        if (k === 'vehicle') newlyEntered += delta;
+      }
       prev[k] = cur;
     });
     // Recompute "now" across all channels
@@ -2098,6 +3871,7 @@
     });
     objCount.now = totals;
     renderObjCount();
+    return newlyEntered;
   }
 
   function processAlertsChannel(predictions, ch, lat, lng, videoEl) {
@@ -2107,10 +3881,20 @@
     st.lastTs = now;
 
     var th = Math.max(minConfidence, 0.45);
-    updateObjectCounts(ch, predictions, th);
+    var newlyEntered = updateObjectCounts(ch, predictions, th);
     var persons = predictions.filter(function (p) { return cls(p) === 'person' && p.score >= th; });
-    var vehicles = predictions.filter(function (p) { var c = cls(p); return (c === 'car' || c === 'truck' || c === 'bus' || c === 'motorcycle' || c === 'bicycle') && p.score >= th; });
+    var vehicles = predictions.filter(function (p) { var c = cls(p); return (c === 'car' || c === 'truck' || c === 'bus' || c === 'motorcycle' || c === 'bicycle' || c === 'vehicle') && p.score >= th; });
     var weapons = predictions.filter(function (p) { var c = cls(p); return (c === 'knife' || c === 'scissors') && p.score >= th; }); // COCO has knife/scissors (not gun)
+
+    // Plot scanned / live cars on the national map
+    try {
+      syncCarTracksFromDetections(ch, lat, lng, vehicles, videoEl, newlyEntered || 0);
+    } catch (e) {}
+
+    // Congestion / clear-road from average km/h + vehicle count
+    try {
+      evaluateRoadCongestionAlert(ch, vehicles, lat, lng, yoloLastSummary[ch] || null, yoloLastTraffic[ch] || null);
+    } catch (e) {}
 
     // Person / vehicle base alerts (live)
     if (persons.length && rules.person && cooldownOk(st, 'person', now, 7000)) {
@@ -2165,16 +3949,16 @@
     // Fire heuristic from pixels (no ML class needed)
     if (rules.fire && videoEl) {
       var fh = fireHeuristic(videoEl, st);
-      // require both a hot ratio and flicker change
-      if (fh.ratio > 0.10 && fh.flicker > 0.03 && cooldownOk(st, 'fire', now, 25000)) {
-        addAlert('Fire / smoke signature · ' + ch, 'Heat-like pixels ' + Math.round(fh.ratio*100) + '%', 'fire', lat, lng, ch);
+      if (fh.ratio > 0.08 && fh.flicker > 0.025 && cooldownOk(st, 'fire', now, 22000)) {
+        addAlert('Fire / smoke signature · ' + ch, 'Heat-like pixels ' + Math.round(fh.ratio * 100) + '% · flicker ' + fh.flicker.toFixed(2), 'fire', lat, lng, ch, 'red');
         bumpEvent();
       }
     }
 
-    // Road accident heuristic: vehicle + person + sudden motion spike
-    if (rules.accident && vehicles.length && persons.length) {
+    // Road collision (vision): motion spike + vehicles; stronger if person or sudden stop
+    if (rules.accident && vehicles.length >= 1) {
       st._lastVeh = st._lastVeh || [];
+      st._lastVehSpeeds = st._lastVehSpeeds || [];
       var spike = 0;
       if (st._lastVeh.length) {
         var curv = vehicles[0].bbox;
@@ -2182,12 +3966,139 @@
         st._lastVeh.forEach(function (vb) { bestv = Math.max(bestv, iou(curv, vb)); });
         spike = 1 - bestv;
       }
-      st._lastVeh = vehicles.map(function (p) { return p.bbox; }).slice(0, 2);
-      if (spike > 0.70 && cooldownOk(st, 'accident', now, 25000)) {
-        addAlert('Road accident suspected · ' + ch, 'Vehicle motion spike + person present', 'accident', lat, lng, ch);
+      var avgSp = avgRoadSpeed(vehicles);
+      var prevSp = st._lastVehSpeeds.length ? st._lastVehSpeeds[st._lastVehSpeeds.length - 1] : null;
+      var suddenStop = prevSp != null && avgSp != null && prevSp >= 25 && avgSp <= 8 && vehicles.length >= 2;
+      st._lastVeh = vehicles.map(function (p) { return p.bbox; }).slice(0, 4);
+      if (avgSp != null) {
+        st._lastVehSpeeds.push(avgSp);
+        if (st._lastVehSpeeds.length > 8) st._lastVehSpeeds.shift();
+      }
+      var visualHit = (spike > 0.68 && (persons.length > 0 || vehicles.length >= 2)) || suddenStop;
+      if (visualHit && cooldownOk(st, 'accident', now, 22000)) {
+        recentVisualCollision[ch] = Date.now();
+        var detail = suddenStop
+          ? 'Suspected collision · visual (sudden stop ' + prevSp + '→' + avgSp + ' km/h)'
+          : 'Suspected collision · visual (motion spike' + (persons.length ? ' + person' : '') + ')';
+        // Fuse with recent bang if any
+        var fused = audioBang.lastBangAt && (Date.now() - audioBang.lastBangAt < 2500);
+        addAlert(
+          (fused ? 'Collision confirmed · audio+visual · ' : 'Road accident suspected · ') + ch,
+          fused ? detail + ' · bang within 2.5s' : detail,
+          'accident',
+          lat, lng, ch, 'red'
+        );
         bumpEvent();
       }
     }
+
+    // Audio bang path (mic) — may fuse with visual above on next frames
+    try { processAudioCollision(ch, lat, lng, vehicles); } catch (e) {}
+  }
+
+  function setAudioBangStatus(txt) {
+    var el = document.getElementById('audioBangStatus');
+    if (el) el.textContent = txt || 'Mic: idle';
+  }
+
+  function attachAudioBangFromStream(mediaStream, ch) {
+    if (!mediaStream || !mediaStream.getAudioTracks || !mediaStream.getAudioTracks().length) {
+      setAudioBangStatus('Mic: no audio track');
+      return;
+    }
+    try {
+      if (audioBang.raf) cancelAnimationFrame(audioBang.raf);
+      if (audioBang.source) try { audioBang.source.disconnect(); } catch (e) {}
+      if (audioBang.ctx) try { audioBang.ctx.close(); } catch (e) {}
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) { setAudioBangStatus('Mic: AudioContext unavailable'); return; }
+      audioBang.ctx = new Ctx();
+      audioBang.analyser = audioBang.ctx.createAnalyser();
+      audioBang.analyser.fftSize = 2048;
+      audioBang.analyser.smoothingTimeConstant = 0.2;
+      audioBang.source = audioBang.ctx.createMediaStreamSource(mediaStream);
+      audioBang.source.connect(audioBang.analyser);
+      // Do not connect to destination (no playback)
+      audioBang.stream = mediaStream;
+      audioBang.ch = ch;
+      audioBang.hist = [];
+      audioBang.micOk = true;
+      setAudioBangStatus('Mic: listening · ' + ch);
+      var data = new Uint8Array(audioBang.analyser.fftSize);
+      function tick() {
+        if (!audioBang.analyser) return;
+        audioBang.analyser.getByteTimeDomainData(data);
+        var sum = 0, peak = 0;
+        for (var i = 0; i < data.length; i++) {
+          var v = (data[i] - 128) / 128;
+          var a = Math.abs(v);
+          sum += a * a;
+          if (a > peak) peak = a;
+        }
+        var rms = Math.sqrt(sum / data.length);
+        var crest = peak / Math.max(0.001, rms);
+        audioBang.hist.push({ t: Date.now(), rms: rms, peak: peak, crest: crest });
+        while (audioBang.hist.length > 45) audioBang.hist.shift();
+        audioBang.raf = requestAnimationFrame(tick);
+      }
+      audioBang.raf = requestAnimationFrame(tick);
+      if (audioBang.ctx.state === 'suspended') audioBang.ctx.resume().catch(function () {});
+    } catch (e) {
+      setAudioBangStatus('Mic: error');
+      audioBang.micOk = false;
+    }
+  }
+
+  /**
+   * Impulse/bang detector for crash-like sounds. Not a certified classifier.
+   * Fuses with recent visual collision when both fire within ~2.5s.
+   */
+  function processAudioCollision(ch, lat, lng, vehicles) {
+    if (rules.collision_audio === false) return;
+    if (!audioBang.micOk || !audioBang.hist.length) return;
+    if (audioBang.ch && audioBang.ch !== ch) return; // only the mic-attached channel
+    var now = Date.now();
+    if (now - audioBang.lastBangAt < 18000) return;
+    var recent = audioBang.hist.slice(-12);
+    if (recent.length < 8) return;
+    var baseline = audioBang.hist.slice(0, Math.max(1, audioBang.hist.length - 12));
+    var baseRms = baseline.reduce(function (a, h) { return a + h.rms; }, 0) / baseline.length;
+    var last = recent[recent.length - 1];
+    var maxPeak = recent.reduce(function (a, h) { return Math.max(a, h.peak); }, 0);
+    var maxCrest = recent.reduce(function (a, h) { return Math.max(a, h.crest); }, 0);
+    // Impulse: loud peak vs quiet baseline + high crest (bang, not sustained speech)
+    var bang = maxPeak > 0.55 && maxCrest > 6 && last.rms > Math.max(0.08, baseRms * 4.5);
+    // Reject sustained loudness (talking / music): mean of last window almost as high as peak
+    var meanRms = recent.reduce(function (a, h) { return a + h.rms; }, 0) / recent.length;
+    if (meanRms > maxPeak * 0.55) bang = false;
+    if (!bang) return;
+
+    audioBang.lastBangAt = now;
+    setAudioBangStatus('Mic: BANG · ' + ch);
+    var nVeh = (vehicles && vehicles.length) || 0;
+    var visualRecent = recentVisualCollision[ch] && (now - recentVisualCollision[ch] < 2500);
+    if (visualRecent || nVeh >= 1) {
+      addAlert(
+        (visualRecent ? 'Collision confirmed · audio+visual · ' : 'Possible collision sound · ') + ch,
+        visualRecent
+          ? 'Bang + visual event within 2.5s · vehicles in view: ' + nVeh
+          : 'Impulse bang detected near camera · vehicles in view: ' + nVeh + ' (heuristic)',
+        visualRecent ? 'accident' : 'collision_audio',
+        lat, lng, ch, 'red'
+      );
+      bumpEvent();
+    } else {
+      addAlert(
+        'Possible collision sound · ' + ch,
+        'Impulse bang — no vehicles in frame (verify feed)',
+        'collision_audio',
+        lat, lng, ch, 'orange'
+      );
+      bumpEvent();
+    }
+    setTimeout(function () {
+      if (audioBang.micOk) setAudioBangStatus('Mic: listening · ' + (audioBang.ch || ch));
+    }, 4000);
   }
 
   function getActiveVideos() {
@@ -2331,7 +4242,47 @@
     });
   });
 
+  function setExpandButtonState(btn, maximized) {
+    if (!btn) return;
+    btn.title = maximized ? 'Minimize camera' : 'Maximize camera';
+    btn.setAttribute('aria-label', maximized ? 'Minimize camera' : 'Maximize camera');
+    btn.innerHTML = maximized
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1"></rect><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5"></path></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>';
+  }
+
+  function toggleCameraMaximize(ch) {
+    var tile = document.querySelector('.cam-tile[data-ch="' + ch + '"]');
+    if (!tile || !camGrid) return;
+    var isMax = tile.classList.contains('maximized');
+    camGrid.querySelectorAll('.cam-tile.maximized').forEach(function (t) {
+      t.classList.remove('maximized');
+      setExpandButtonState(t.querySelector('.btn-expand'), false);
+    });
+    camGrid.classList.remove('single-view');
+    if (!isMax) {
+      tile.classList.add('maximized');
+      camGrid.classList.add('single-view');
+      setExpandButtonState(tile.querySelector('.btn-expand'), true);
+      setSelectedTile(tile);
+      var title = document.getElementById('displayViewTitle');
+      if (title) title.textContent = 'Display view · Full camera';
+      logLine(ch + ' maximized');
+    } else {
+      var title2 = document.getElementById('displayViewTitle');
+      if (title2) title2.textContent = 'Display view';
+      logLine(ch + ' restored to grid');
+    }
+    setTimeout(function () { resizeAllCanvases(); }, 120);
+  }
+
   camGrid.addEventListener('click', function (e) {
+    var expand = e.target.closest('.btn-expand');
+    if (expand) {
+      e.stopPropagation();
+      toggleCameraMaximize(expand.getAttribute('data-expand'));
+      return;
+    }
     var rm = e.target.closest('.btn-remove');
     if (rm) {
       e.stopPropagation();
@@ -2353,23 +4304,35 @@
     document.getElementById('modalDeleteTile').style.display = (tile && tile.dataset.dynamic === '1') ? 'inline-block' : 'none';
     var store = loadStore();
     var c = store[ch] || {};
-    document.getElementById('modalMode').innerHTML = '';
-    if (ch === 'CH-01') {
-      document.getElementById('modalMode').innerHTML = '<option value="url">IP / HTTP / HLS URL</option><option value="camera">Device camera</option>';
-    } else {
-      document.getElementById('modalMode').innerHTML = '<option value="url">IP / HTTP / HLS URL</option>';
-    }
-    document.getElementById('modalMode').value = (ch === 'CH-01' && c.mode === 'camera') ? 'camera' : 'url';
+    document.getElementById('modalMode').innerHTML =
+      '<option value="url">IP / HTTP / HLS / VDO.Ninja URL</option>' +
+      '<option value="camera">Device camera (this PC/phone)</option>';
+    document.getElementById('modalMode').value = (c.mode === 'camera') ? 'camera' : 'url';
     document.getElementById('modalFullUrl').value = c.fullUrl || c.url || '';
     document.getElementById('modalIp').value = c.ip || '';
     document.getElementById('modalPort').value = c.port || '';
     document.getElementById('modalPath').value = c.path || '/video.mjpg';
-    document.getElementById('blockUrl').style.display = document.getElementById('modalMode').value === 'camera' ? 'none' : 'block';
+    var facingEl = document.getElementById('modalFacing');
+    if (facingEl) facingEl.value = c.facing || (useRearCamera ? 'environment' : 'user');
+    var isCam = document.getElementById('modalMode').value === 'camera';
+    document.getElementById('blockUrl').style.display = isCam ? 'none' : 'block';
+    var faceBlock = document.getElementById('blockCameraFacing');
+    if (faceBlock) faceBlock.style.display = isCam ? 'block' : 'none';
     openModal('camModal');
   });
 
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var maxTile = camGrid && camGrid.querySelector('.cam-tile.maximized');
+    if (!maxTile) return;
+    toggleCameraMaximize(maxTile.dataset.ch);
+  });
+
   document.getElementById('modalMode').addEventListener('change', function () {
-    document.getElementById('blockUrl').style.display = this.value === 'camera' ? 'none' : 'block';
+    var isCam = this.value === 'camera';
+    document.getElementById('blockUrl').style.display = isCam ? 'none' : 'block';
+    var faceBlock = document.getElementById('blockCameraFacing');
+    if (faceBlock) faceBlock.style.display = isCam ? 'block' : 'none';
   });
   document.getElementById('modalClose').addEventListener('click', function () {
     closeModal('camModal');
@@ -2412,8 +4375,10 @@
     refreshMapMarkers();
     var mode = document.getElementById('modalMode').value;
     var store = loadStore();
-    if (mode === 'camera' && ch === 'CH-01') {
-      store[ch] = { mode: 'camera' };
+    if (mode === 'camera') {
+      var facingSel = document.getElementById('modalFacing');
+      var facing = facingSel ? facingSel.value : (useRearCamera ? 'environment' : 'user');
+      store[ch] = { mode: 'camera', facing: facing };
       saveStore(store);
       connectChannel(ch, store[ch]);
     } else {
@@ -2465,12 +4430,40 @@
   });
 
   document.getElementById('centerMap').addEventListener('click', function () {
-    if (!map) return;
-    var bounds = [];
-    document.querySelectorAll('.cam-tile[data-lat]').forEach(function (t) {
-      bounds.push([parseFloat(t.dataset.lat), parseFloat(t.dataset.lng)]);
+    fitEswatiniMap([36, 36]);
+  });
+  var fitCamsBtn = document.getElementById('fitCameras');
+  if (fitCamsBtn) {
+    fitCamsBtn.addEventListener('click', function () {
+      if (!map) return;
+      var bounds = refreshMapMarkers() || [];
+      if (!bounds.length) {
+        document.querySelectorAll('.cam-tile[data-lat]').forEach(function (t) {
+          bounds.push([parseFloat(t.dataset.lat), parseFloat(t.dataset.lng)]);
+        });
+      }
+      // Prefer camera cluster, but never zoom out past the national frame
+      if (bounds.length) {
+        var camBounds = L.latLngBounds(bounds);
+        var nation = L.latLngBounds(ESWATINI_BOUNDS);
+        map.fitBounds(camBounds.extend(nation.getCenter()), { padding: [48, 48], maxZoom: 11 });
+        // If cameras alone sit on the west border (SA fills half the screen), fall back to country
+        setTimeout(function () {
+          if (map.getZoom() < 8.5) fitEswatiniMap([36, 36]);
+        }, 200);
+      } else {
+        fitEswatiniMap([36, 36]);
+      }
     });
-    if (bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 9 });
+  }
+  var fitIncBtn = document.getElementById('fitIncidents');
+  if (fitIncBtn) fitIncBtn.addEventListener('click', function () { fitIncidents(); });
+  var fitTracksBtn = document.getElementById('fitCarTracks');
+  if (fitTracksBtn) fitTracksBtn.addEventListener('click', function () { fitCarTracks(); });
+  var clearTracksBtn = document.getElementById('clearCarTracks');
+  if (clearTracksBtn) clearTracksBtn.addEventListener('click', function () {
+    clearCarTracks();
+    logLine('Car tracks cleared on ops map');
   });
   document.getElementById('editAtmRoi').addEventListener('click', function () {
     openRoiModal(selectedChannelId());
@@ -2570,8 +4563,9 @@
     if (!model && !mpDetector) await loadModel();
     running = true;
     document.getElementById('npuChip').classList.remove('warn');
-    logLine('AI ON — concurrent on every live feed');
+    logLine('AI ON — browser model + YOLOv11 backend (if online)');
     detectLoop();
+    checkInferenceHealth();
   });
   document.getElementById('stopAI').addEventListener('click', function () {
     running = false;
@@ -2588,8 +4582,8 @@
     setSelectedTile(document.getElementById('tile02')); bumpEvent();
   });
   document.getElementById('simFire').addEventListener('click', function () {
-    addAlert('Fire / smoke', 'CH-04', 'fire', -26.8922, 31.3244, 'CH-04');
-    setSelectedTile(document.getElementById('tile04')); bumpEvent();
+    addAlert('Fire / smoke', 'CH-03', 'fire', -26.4083, 31.2386, 'CH-03');
+    setSelectedTile(document.getElementById('tile03')); bumpEvent();
   });
   document.getElementById('simCrowd').addEventListener('click', function () {
     addAlert('Crowd / incident', 'CH-03', 'person', -26.4083, 31.2386, 'CH-03');
@@ -2605,11 +4599,108 @@
   document.getElementById('dispatchFire').addEventListener('click', function () { dispatchLine('Fire'); });
   document.getElementById('dispatchMed').addEventListener('click', function () { dispatchLine('EMS'); });
 
+  function syncMapCard(active) {
+    var card = document.getElementById('btnMapCard');
+    var meta = document.getElementById('mapCardStatus');
+    var topBtn = document.getElementById('btnShowMap');
+    var link = document.getElementById('btnDisplayMapLink');
+    if (card) card.classList.toggle('active', !!active);
+    if (meta) meta.textContent = active ? 'OPEN — tap to exit' : 'Tap to open map';
+    if (topBtn) topBtn.textContent = active ? 'EXIT MAP' : 'MAP';
+    if (link) link.textContent = active ? 'Back to cameras' : 'Cameras or national map — open map';
+  }
+
+  function toggleOpsMap(forceOpen) {
+    var layout = document.querySelector('.layout');
+    var mapPanel = document.querySelector('.map-panel');
+    var title = document.getElementById('displayViewTitle');
+    if (!layout || !mapPanel) return false;
+    var currently = layout.classList.contains('map-view');
+    var active = typeof forceOpen === 'boolean' ? forceOpen : !currently;
+    layout.classList.toggle('map-view', active);
+    mapPanel.style.display = active ? 'flex' : 'none';
+    syncMapCard(active);
+    if (title) title.textContent = active ? 'Display view · Traffic Operations Map' : 'Display view · Camera matrix';
+    if (active) {
+      if (!mapInitialized) {
+        initMap();
+        mapInitialized = true;
+      } else if (map && map.invalidateSize) {
+        setTimeout(function () {
+          map.invalidateSize();
+          refreshMapMarkers();
+          refreshCarTrackStat();
+        }, 300);
+      }
+      setTimeout(function () {
+        if (map) {
+          map.invalidateSize();
+          fitEswatiniMap([36, 36]);
+        }
+      }, 450);
+      var stage = document.getElementById('displayStage') || mapPanel;
+      stage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    return active;
+  }
+  window.toggleOpsMap = toggleOpsMap;
+
+  document.getElementById('btnShowMap').addEventListener('click', function () {
+    toggleOpsMap();
+  });
+  var mapCardBtn = document.getElementById('btnMapCard');
+  if (mapCardBtn) {
+    mapCardBtn.addEventListener('click', function () {
+      toggleOpsMap();
+    });
+  }
+  var displayMapLink = document.getElementById('btnDisplayMapLink');
+  if (displayMapLink) {
+    displayMapLink.addEventListener('click', function () {
+      toggleOpsMap();
+    });
+  }
+
+  function syncAiCard() {
+    var card = document.getElementById('topAiToggle');
+    var meta = document.getElementById('aiCardStatus');
+    if (!card || !meta) return;
+    card.classList.toggle('active', !!running);
+    card.classList.toggle('ai-off', !running);
+    meta.textContent = running ? 'ON — scanning roads' : 'OFF — tap to start';
+  }
+
+  document.getElementById('topAiToggle').addEventListener('click', function () {
+    if (running) {
+      document.getElementById('stopAI').click();
+    } else {
+      document.getElementById('startAI').click();
+    }
+    setTimeout(syncAiCard, 50);
+  });
+
+  document.getElementById('btnScrollAlerts').addEventListener('click', function () {
+    var el = document.getElementById('alerts') || document.querySelector('.side-col');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  var _origStart = document.getElementById('startAI');
+  var _origStop = document.getElementById('stopAI');
+  if (_origStart) _origStart.addEventListener('click', function () { setTimeout(syncAiCard, 80); });
+  if (_origStop) _origStop.addEventListener('click', function () { setTimeout(syncAiCard, 80); });
+  syncAiCard();
+
   document.getElementById('switchCam').addEventListener('click', function () {
     useRearCamera = !useRearCamera;
     var store = loadStore();
-    if (store['CH-01'] && store['CH-01'].mode === 'camera') connectChannel('CH-01', { mode: 'camera' });
-    logLine('Camera facing switched');
+    Object.keys(store).forEach(function (ch) {
+      if (store[ch] && store[ch].mode === 'camera') {
+        store[ch].facing = useRearCamera ? 'environment' : 'user';
+        connectChannel(ch, store[ch]);
+      }
+    });
+    saveStore(store);
+    logLine('Camera facing switched → ' + (useRearCamera ? 'back' : 'front'));
   });
 
   var locatorObjectUrl = null;
@@ -2671,9 +4762,48 @@
     }
     var summary = q || '(image only)';
     if (hasImg) summary += ' + image';
-    addAlert('Locator', summary, null, -26.4969, 31.3756, 'CH-02');
+    addAlert('Locator / VOI', summary, null, -26.4969, 31.3756, 'CH-02');
     bumpEvent();
-    addTimeline('Locator', 'Task queued: ' + summary);
+    addTimeline('Locator', 'ANPR task: ' + summary);
+
+    var detEl = document.getElementById('locatorDetections');
+
+    // Prefer EasyOCR ANPR backend when an image is present
+    if (hasImg) {
+      try {
+        var c = document.createElement('canvas');
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        var dataUrl = c.toDataURL('image/jpeg', 0.85);
+        var r = await fetch(INFERENCE_BASE + '/anpr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: dataUrl, query: q })
+        });
+        var data = await r.json();
+        if (data && data.ok) {
+          var lines = [];
+          (data.plates || []).forEach(function (p) {
+            lines.push(
+              (p.plate || '?') +
+              ' · ' + (p.class || 'vehicle') +
+              (p.speed_kmh != null ? (' · ' + p.speed_kmh + ' km/h') : '') +
+              ' · id ' + (p.track_id != null ? p.track_id : '—')
+            );
+          });
+          if (data.matches && data.matches.length) {
+            lines.unshift('VOI MATCH: ' + data.matches.map(function (m) { return m.plate; }).join(', '));
+          }
+          detEl.textContent = lines.length ? lines.join('\n') : 'No plates read (try a clearer crop).';
+          logLine('ANPR EasyOCR: ' + (data.plates || []).length + ' plate(s)');
+          return;
+        }
+        detEl.textContent = 'ANPR backend: ' + ((data && data.error) || 'unavailable') + ' — falling back to on-device detect.';
+      } catch (e) {
+        detEl.textContent = 'ANPR offline — falling back to on-device detect.';
+      }
+    }
 
     if (hasImg && (model || mpDetector)) {
       try {
@@ -2685,46 +4815,58 @@
         } else {
           predictions = await model.detect(img, 20, minConfidence);
         }
-        var lines = predictions.map(function (p) {
+        var lines2 = predictions.map(function (p) {
           return p.class + ' ' + (p.score * 100).toFixed(0) + '%';
         });
-        document.getElementById('locatorDetections').textContent = lines.length ? lines.join('\n') : 'No objects above confidence.';
-        var c = document.getElementById('locatorCanvas');
+        detEl.textContent = (detEl.textContent ? detEl.textContent + '\n' : '') + (lines2.length ? lines2.join('\n') : 'No objects above confidence.');
+        var canvas = document.getElementById('locatorCanvas');
         syncLocatorOverlaySize();
-        var ctx = c.getContext('2d');
-        ctx.clearRect(0, 0, c.width, c.height);
-        var sx = c.width / img.naturalWidth;
-        var sy = c.height / img.naturalHeight;
+        var ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        var sx = canvas.width / img.naturalWidth;
+        var sy = canvas.height / img.naturalHeight;
         predictions.forEach(function (p) {
           var x = p.bbox[0] * sx, y = p.bbox[1] * sy, w = p.bbox[2] * sx, h = p.bbox[3] * sy;
           ctx.strokeStyle = colorForClass(p.class);
-          ctx.lineWidth = Math.max(2, c.width / 120);
+          ctx.lineWidth = Math.max(2, canvas.width / 120);
           ctx.strokeRect(x, y, w, h);
-          ctx.fillStyle = 'rgba(0,0,0,0.65)';
-          ctx.fillRect(x, Math.max(0, y - 16), Math.min(c.width - x, 100), 16);
-          ctx.fillStyle = colorForClass(p.class);
-          ctx.font = '11px system-ui';
-          ctx.fillText(p.class + ' ' + (p.score * 100).toFixed(0) + '%', x + 3, y - 3);
         });
-        logLine('Locator AI: ' + lines.length + ' detection(s) on upload');
+        logLine('Locator AI: ' + lines2.length + ' detection(s) on upload');
       } catch (e) {
-        document.getElementById('locatorDetections').textContent = 'AI error: ' + e.message;
+        detEl.textContent = 'AI error: ' + e.message;
         logLine('Locator AI error: ' + e.message);
       }
+    } else if (!hasImg && q) {
+      detEl.textContent = 'Query queued: ' + q + ' (upload a plate/vehicle image for EasyOCR ANPR).';
     } else if (hasImg && !model && !mpDetector) {
-      document.getElementById('locatorDetections').textContent = 'Turn AI ON once to analyze upload (loads model).';
+      detEl.textContent = 'Turn AI ON once, or start the Python inference server for EasyOCR.';
     }
   });
 
-  logLine('Smart City Traffic VMS — CH-02–06 branded intersection feed · CH-01 device camera');
+  logLine('Smart City Traffic VMS — YOLO track/speed + traffic-state alerts + EasyOCR ANPR');
   loadBrandImage().catch(function () {});
-  initMap();
   loadExtraTilesFromStorage();
+  checkInferenceHealth();
+  syncCamerasFromServer();
+  setInterval(checkInferenceHealth, 20000);
+  setInterval(syncCamerasFromServer, 60000);
+  // Fast scans (~400ms) — each car counted once via track_id
+  setInterval(pushActiveFramesToYolo, 400);
+  refreshTrafficAnalysis();
+  setInterval(refreshTrafficAnalysis, 5000);
+  refreshAlertReports();
+  setInterval(refreshAlertReports, 8000);
   applySavedCameraNames();
-  refreshMapMarkers();
   updateChTotal();
   initAllFromStorage();
   setTimeout(resizeAllCanvases, 800);
+
+  // Auto-start AI detection on page load so vehicle scanning begins immediately.
+  (function autoStartAI() {
+    var startBtn = document.getElementById('startAI');
+    if (!startBtn) return;
+    startBtn.click();
+  })();
 })();
   </script>
   <script>
@@ -2737,9 +4879,43 @@
             OC_CLASSES.forEach(function(k){ objCount.chPrev[chk][k]=0; });
           });
           renderObjCount();
+          if (typeof clearCarTracks === 'function') clearCarTracks();
         } catch(e){}
       });
     })();
+  </script>
+  <script>
+    // Allow parent window to send simple commands (scrollTo, getMetrics)
+    window.addEventListener('message', function (ev) {
+      try {
+        var d = ev.data || {};
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'scrollTo' && d.id) {
+          if (d.id === 'map' || d.id === 'nationalMapPanel') {
+            var layout = document.querySelector('.layout');
+            if (layout && !layout.classList.contains('map-view')) {
+              if (typeof toggleOpsMap === 'function') toggleOpsMap(true);
+              else {
+                var mapBtn = document.getElementById('btnMapCard') || document.getElementById('btnShowMap');
+                if (mapBtn) mapBtn.click();
+              }
+            }
+          }
+          var el = document.getElementById(d.id === 'map' ? 'nationalMapPanel' : d.id) || document.getElementById(d.id);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        if (d.type === 'getMetrics') {
+          var payload = {
+            mEvents: (document.getElementById('mEvents') || { textContent: null }).textContent,
+            mAlerts: (document.getElementById('mAlerts') || { textContent: null }).textContent,
+            aiChCount: (document.getElementById('aiChCount') || { textContent: null }).textContent,
+            ocVehSum: (document.getElementById('ocVehSum') || { textContent: null }).textContent
+          };
+          // Reply to the source window
+          ev.source.postMessage({ type: 'metrics', metrics: payload }, '*');
+        }
+      } catch (e) { /* ignore bad messages */ }
+    }, false);
   </script>
 </body>
 </html>

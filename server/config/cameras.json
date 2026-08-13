@@ -1,0 +1,43 @@
+{
+  "CH-01": {
+    "label": "Mbabane CBD",
+    "segment_id": "MR3-MB-MZ",
+    "lat": -26.3258,
+    "lng": 31.1448,
+    "image_size": [1280, 720],
+    "meters_per_pixel": 0.045,
+    "count_line_y": 0.55,
+    "road_view": null,
+    "homography": null,
+    "note": "Tune meters_per_pixel using a known ground distance in view (lane markings / surveyed length)."
+  },
+  "CH-02": {
+    "label": "Manzini Mall",
+    "segment_id": "MR3-MZ-BG",
+    "lat": -26.4969,
+    "lng": 31.3756,
+    "image_size": [1280, 720],
+    "meters_per_pixel": 0.05,
+    "count_line_y": 0.55,
+    "road_view": null,
+    "homography": null,
+    "note": "Optional homography: image_points [[x,y]x4] + world_points [[X,Y] metres x4]."
+  },
+  "CH-03": {
+    "label": "MR3 Highway",
+    "segment_id": "MR3-MB-MZ",
+    "lat": -26.4083,
+    "lng": 31.2386,
+    "image_size": [1280, 720],
+    "meters_per_pixel": 0.06,
+    "count_line_y": 0.5,
+    "road_view": {
+      "image_points": [[450, 300], [860, 300], [1900, 720], [-660, 720]],
+      "width_m": 25,
+      "length_m": 100,
+      "note": "Four points tracing the road quadrilateral, clockwise from the far-left corner. width_m/length_m are the real dimensions of that patch of tarmac — measure once, speeds are then metric."
+    },
+    "homography": null,
+    "note": "Highway stretch — road_view gives true metric speed; count_line_y is the counting line as a fraction of frame height."
+  }
+}

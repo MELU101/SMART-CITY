@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Smart City — Traffic Operations Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <style>
+      :root {
+        --bg: #0a0e14;
+        --panel: #121820;
+        --border: #1c2430;
+        --text: #e6edf3;
+        --muted: #7a8b9a;
+        --accent: #00c8ff;
+        --ok: #2ed573;
+        --warn: #ffa502;
+        --danger: #ff4757;
+        --font: "Segoe UI", system-ui, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
+      .shell { display: flex; flex-direction: column; height: 100vh; }
+      .topbar {
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--panel);
+      }
+      .topbar h1 { margin: 0; font-size: 15px; font-weight: 650; }
+      .topbar .sub { font-size: 11px; color: var(--muted); }
+      .chip {
+        font-size: 11px; color: var(--muted); padding: 4px 8px;
+        border: 1px solid var(--border); border-radius: 6px; background: #0c1118;
+      }
+      .chip strong { color: var(--text); }
+      .btn {
+        border: 1px solid var(--border); background: #151c26; color: var(--text);
+        border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+      }
+      .btn.primary { border-color: rgba(0,200,255,0.45); color: var(--accent); }
+      .btn:hover { border-color: var(--accent); }
+      #map { flex: 1; min-height: 0; background: #080b0f; }
+      .cam-map-badge {
+        width: 34px; height: 34px; border-radius: 8px; border: 2px solid #00c8ff;
+        background: rgba(8,14,22,0.92); color: #e6edf3; font: 700 9px/1 ui-monospace, monospace;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      }
+      .cam-map-badge.live { border-color: #2ed573; }
+      .cam-map-badge .cam-map-led {
+        width: 7px; height: 7px; border-radius: 50%; background: #7a8b9a; margin-top: 2px;
+      }
+      .cam-map-badge.live .cam-map-led { background: #2ed573; box-shadow: 0 0 8px #2ed573; }
+      .incident-map-badge {
+        width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff;
+        display: flex; align-items: center; justify-content: center;
+        font: 700 11px/1 sans-serif; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.55);
+      }
+      .incident-map-badge.accident, .incident-map-badge.collision_audio { background: #ff4757; }
+      .incident-map-badge.fire { background: #ff6b35; }
+      .incident-map-badge.congestion { background: #ffa502; }
+      .incident-map-badge.other { background: #7a8b9a; }
+      .leaflet-container { font-family: var(--font); background: #0a0e14; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div>
+          <h1>Traffic Operations Map</h1>
+          <div class="sub">Geographical corridor view · Kingdom of Eswatini · cameras · congestion · incidents</div>
+        </div>
+        <span class="chip" id="statusChip">Status: <strong>loading</strong></span>
+        <span class="chip" id="hotspotChip">Hotspots: <strong>0</strong></span>
+        <span class="chip" id="alertChip">Alerts: <strong>0</strong></span>
+        <button type="button" class="btn" id="btnFitCountry">Fit Eswatini</button>
+        <button type="button" class="btn" id="btnFitCams">Fit cameras</button>
+        <button type="button" class="btn" id="btnFitInc">Fit incidents</button>
+        <a class="btn primary" href="/vms" id="btnVms">Open Control Room</a>
+      </header>
+      <div id="map"></div>
+    </div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+(function () {
+  var INFERENCE_BASE = '/api/inference';
+  var DEFAULT_CAMS = [
+    { id: 'CH-01', label: 'Mbabane CBD', lat: -26.3258, lng: 31.1448, segment_id: 'MR3-MB-MZ' },
+    { id: 'CH-02', label: 'Manzini Mall', lat: -26.4969, lng: 31.3756, segment_id: 'MR3-MZ-BG' },
+    { id: 'CH-03', label: 'MR3 Highway', lat: -26.4083, lng: 31.2386, segment_id: 'MR3-MB-MZ' }
+  ];
+  var SEGMENTS = [
+    { id: 'MR3-MB-MZ', name: 'MR3 Mbabane → Manzini', from: [-26.3054, 31.1367], to: [-26.4989, 31.3667], cameras: ['CH-01', 'CH-03'] },
+    { id: 'MR3-MZ-BG', name: 'MR3 Manzini → Big Bend', from: [-26.4989, 31.3667], to: [-26.8189, 31.9333], cameras: ['CH-02'] },
+    { id: 'MR1-MB-PG', name: 'MR1 Mbabane → Piggs Peak', from: [-26.3054, 31.1367], to: [-25.9639, 31.2472], cameras: ['CH-01'] },
+    { id: 'MB-CBD', name: 'Mbabane CBD ring', from: [-26.3054, 31.1367], to: [-26.3258, 31.1448], cameras: ['CH-01'] },
+    { id: 'MZ-CBD', name: 'Manzini CBD arterial', from: [-26.4989, 31.3667], to: [-26.5100, 31.3800], cameras: ['CH-02'] }
+  ];
+
+  var ESWATINI_BOUNDS = [[-27.35, 30.78], [-25.70, 32.15]];
+  var ESWATINI_CENTER = [-26.52, 31.47];
+
+  var cameras = DEFAULT_CAMS.slice();
+  var map = L.map('map', {
+    zoomControl: true,
+    maxBounds: [[-28.2, 29.8], [-24.9, 33.0]],
+    maxBoundsViscosity: 0.85,
+    minZoom: 8
+  }).setView(ESWATINI_CENTER, 9);
+  var dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OSM &copy; CARTO', maxZoom: 19, subdomains: 'abcd'
+  }).addTo(map);
+  var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OSM', maxZoom: 19
+  });
+  var markersLayer = L.layerGroup().addTo(map);
+  var congestionLayer = L.layerGroup().addTo(map);
+  var incidentLayer = L.layerGroup().addTo(map);
+  var segmentLines = {};
+  var incidentPins = [];
+  var seenAlertIds = {};
+
+  L.control.layers(
+    { 'Ops dark': dark, 'Street (OSM)': osm },
+    { 'Cameras': markersLayer, 'Congestion': congestionLayer, 'Incidents': incidentLayer },
+    { collapsed: false, position: 'topright' }
+  ).addTo(map);
+
+  var legend = L.control({ position: 'bottomright' });
+  legend.onAdd = function () {
+    var div = L.DomUtil.create('div');
+    div.style.cssText = 'background:rgba(15,20,25,0.92);border:1px solid #1c2430;padding:8px 10px;border-radius:6px;font:11px/1.4 Segoe UI,sans-serif;color:#e6edf3;';
+    div.innerHTML = '<div style="font-weight:600;margin-bottom:4px;color:#00c8ff;">Congestion</div>' +
+      '<div><i style="width:18px;height:4px;background:#2ed573;display:inline-block;vertical-align:middle;"></i> free</div>' +
+      '<div><i style="width:18px;height:4px;background:#ffd93d;display:inline-block;vertical-align:middle;"></i> moderate</div>' +
+      '<div><i style="width:18px;height:4px;background:#ffa502;display:inline-block;vertical-align:middle;"></i> heavy</div>' +
+      '<div><i style="width:18px;height:4px;background:#ff4757;display:inline-block;vertical-align:middle;"></i> severe</div>';
+    return div;
+  };
+  legend.addTo(map);
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function cameraIcon(ch, live) {
+    return L.divIcon({
+      className: '',
+      html: '<div class="cam-map-badge ' + (live ? 'live' : '') + '"><span>' + esc(String(ch).replace(/^CH-?/i,'')) + '</span><span class="cam-map-led"></span></div>',
+      iconSize: [34, 34], iconAnchor: [17, 17]
+    });
+  }
+
+  function openVms(ch) {
+    var url = '/vms' + (ch ? ('?cam=' + encodeURIComponent(ch)) : '');
+    window.location.href = url;
+  }
+
+  function refreshCameras() {
+    markersLayer.clearLayers();
+    var bounds = [];
+    cameras.forEach(function (c) {
+      if (c.lat == null || c.lng == null) return;
+      bounds.push([c.lat, c.lng]);
+      var m = L.marker([c.lat, c.lng], { icon: cameraIcon(c.id, true) });
+      m.bindPopup(
+        '<b>' + esc(c.id) + '</b><br>' + esc(c.label || '') +
+        '<br><button type="button" class="btn" id="popOpenCam" style="margin-top:6px;padding:4px 8px;font-size:11px;">Open in Control Room</button>'
+      );
+      m.on('popupopen', function () {
+        var btn = document.getElementById('popOpenCam');
+        if (btn) btn.onclick = function () { openVms(c.id); };
+      });
+      markersLayer.addLayer(m);
+    });
+    return bounds;
+  }
+
+  function initCorridors() {
+    congestionLayer.clearLayers();
+    SEGMENTS.forEach(function (seg) {
+      var line = L.polyline([seg.from, seg.to], { color: '#2ed573', weight: 6, opacity: 0.85 }).addTo(congestionLayer);
+      line.bindPopup('<b>' + esc(seg.name) + '</b><br>Waiting for live data…');
+      segmentLines[seg.id] = { line: line, seg: seg };
+    });
+  }
+
+  function applyCongestion(data) {
+    var hotspots = 0;
+    (data.segments || []).forEach(function (seg) {
+      var st = segmentLines[seg.id];
+      if (!st) {
+        if (!seg.from || !seg.to) return;
+        var line = L.polyline([seg.from, seg.to], { color: seg.color || '#2ed573', weight: 6, opacity: 0.85 }).addTo(congestionLayer);
+        st = segmentLines[seg.id] = { line: line, seg: seg };
+      }
+      var color = seg.color || '#2ed573';
+      st.line.setStyle({ color: color, weight: (seg.level === 'red' || seg.key === 'severe') ? 8 : 6 });
+      var cams = (seg.cameras || st.seg.cameras || []).map(function (ch) {
+        return '<button type="button" class="btn" data-cam="' + esc(ch) + '" style="margin:4px 4px 0 0;padding:3px 7px;font-size:10px;">' + esc(ch) + '</button>';
+      }).join('');
+      st.line.setPopupContent(
+        '<b>' + esc(seg.name) + '</b><br>' +
+        (seg.volume_vph || 0) + ' veh/h · ' + (seg.avg_speed_kmh != null ? seg.avg_speed_kmh + ' km/h' : 'speed n/a') +
+        '<br><b style="color:' + color + ';">' + esc(seg.label || seg.level || '') + '</b>' +
+        (cams ? '<br>Cameras: ' + cams : '')
+      );
+      st.line.off('popupopen');
+      st.line.on('popupopen', function () {
+        document.querySelectorAll('.leaflet-popup-content [data-cam]').forEach(function (b) {
+          b.onclick = function () { openVms(b.getAttribute('data-cam')); };
+        });
+      });
+      if (seg.level === 'orange' || seg.level === 'red' || seg.key === 'heavy' || seg.key === 'severe') hotspots++;
+    });
+    document.getElementById('hotspotChip').innerHTML = 'Hotspots: <strong>' + hotspots + '</strong>';
+  }
+
+  function addIncident(a) {
+    var id = a.id || (a.camera_id + ':' + a.type + ':' + a.ts);
+    if (seenAlertIds[id]) return;
+    seenAlertIds[id] = true;
+    var ch = a.camera_id || (a.cameras && a.cameras[0]);
+    var lat = a.from ? a.from[0] : null;
+    var lng = a.from ? a.from[1] : null;
+    if ((lat == null || lng == null) && ch) {
+      var cam = cameras.find(function (c) { return c.id === ch; });
+      if (cam) { lat = cam.lat; lng = cam.lng; }
+    }
+    if (lat == null || lng == null) return;
+    var key = a.type === 'traffic_clear' ? 'other' : (a.level === 'red' || a.type === 'traffic_congestion' ? (a.type === 'traffic_congestion' ? 'congestion' : 'accident') : 'congestion');
+    if (/fire/i.test(a.title || a.label || '')) key = 'fire';
+    if (/collision|accident|bang/i.test(a.title || a.detail || a.type || '')) key = 'accident';
+    var icon = L.divIcon({
+      className: '',
+      html: '<div class="incident-map-badge ' + key + '">' + (key === 'fire' ? '!' : '×') + '</div>',
+      iconSize: [28, 28], iconAnchor: [14, 14]
+    });
+    var m = L.marker([lat, lng], { icon: icon, zIndexOffset: 500 });
+    m.bindPopup('<b>' + esc(a.title || a.label || 'Incident') + '</b><br>' + esc(a.detail || '') + (ch ? '<br>Camera ' + esc(ch) : ''));
+    incidentLayer.addLayer(m);
+    incidentPins.push({ marker: m, lat: lat, lng: lng });
+    while (incidentPins.length > 40) {
+      var old = incidentPins.shift();
+      try { incidentLayer.removeLayer(old.marker); } catch (e) {}
+    }
+  }
+
+  async function poll() {
+    var online = false;
+    try {
+      var hr = await fetch(INFERENCE_BASE + '/health', { cache: 'no-store' });
+      var h = await hr.json();
+      online = !!h.ok;
+      document.getElementById('statusChip').innerHTML = 'Status: <strong>' + (h.yolo_ready ? 'YOLO live' : 'API up') + '</strong>';
+    } catch (e) {
+      document.getElementById('statusChip').innerHTML = 'Status: <strong>offline</strong>';
+    }
+
+    try {
+      var cr = await fetch(INFERENCE_BASE + '/config/cameras', { cache: 'no-store' });
+      var cd = await cr.json();
+      if (cd && cd.ok && cd.cameras) {
+        cameras = Object.keys(cd.cameras).map(function (id) {
+          var c = cd.cameras[id];
+          return { id: id, label: c.label, lat: c.lat, lng: c.lng, segment_id: c.segment_id };
+        }).filter(function (c) { return c.lat != null && c.lng != null; });
+        if (!cameras.length) cameras = DEFAULT_CAMS.slice();
+        refreshCameras();
+      }
+    } catch (e) {}
+
+    try {
+      var r = await fetch(INFERENCE_BASE + '/congestion?window_s=30', { cache: 'no-store' });
+      var d = await r.json();
+      if (d && d.ok) {
+        applyCongestion(d);
+        (d.alerts || []).forEach(addIncident);
+      }
+    } catch (e) {}
+
+    try {
+      var ar = await fetch(INFERENCE_BASE + '/alerts?limit=30', { cache: 'no-store' });
+      var ad = await ar.json();
+      if (ad && ad.ok) {
+        (ad.alerts || []).forEach(addIncident);
+        document.getElementById('alertChip').innerHTML = 'Alerts: <strong>' + (ad.count || (ad.alerts || []).length) + '</strong>';
+      }
+    } catch (e) {
+      if (!online) document.getElementById('alertChip').innerHTML = 'Alerts: <strong>—</strong>';
+    }
+  }
+
+  initCorridors();
+  refreshCameras();
+  function fitEswatini() {
+    map.fitBounds(ESWATINI_BOUNDS, { padding: [28, 28], maxZoom: 10 });
+  }
+  document.getElementById('btnFitCountry').onclick = fitEswatini;
+  document.getElementById('btnFitCams').onclick = function () {
+    var b = refreshCameras();
+    if (b.length) map.fitBounds(b, { padding: [48, 48], maxZoom: 11 });
+    else fitEswatini();
+  };
+  document.getElementById('btnFitInc').onclick = function () {
+    if (!incidentPins.length) return;
+    map.fitBounds(incidentPins.map(function (p) { return [p.lat, p.lng]; }), { padding: [40, 40], maxZoom: 13 });
+  };
+  poll();
+  setInterval(poll, 8000);
+  setTimeout(fitEswatini, 300);
+})();
+    </script>
+  </body>
+</html>
